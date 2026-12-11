@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Render the images on this GitHub profile. Python standard library only.
 
-Static (deterministic):  hero banner, pipeline figure, churn project card.
+Static (deterministic):  hero, focus cards, divider, pipeline, churn project card, footer.
 Live (re-rendered nightly by .github/workflows/profile.yml):
   - alphacast project card, from the forecast dashboard's published data bundle
   - activity card, from the GitHub contribution calendar (GraphQL API; public calendar page as fallback)
@@ -36,6 +36,7 @@ C = {"bg": "#ffffff", "soft": "#f6f8fa", "line": "#d0d7de", "ink": "#1f2328", "i
 BAND = [C["blue"], C["teal"], C["amber"], C["coral"], C["plum"]]
 MONO = "ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace"
 SANS = "-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans',Helvetica,Arial,sans-serif"
+REDUCED = "@media (prefers-reduced-motion: reduce){*{animation:none!important}}"
 
 
 # ---------------------------------------------------------------- svg helpers
@@ -48,17 +49,19 @@ def txt(x, y, s, size=16, fill=C["ink"], weight=400, font=SANS, anchor="start", 
             f'fill="{fill}" text-anchor="{anchor}" {extra}>{s}</text>')
 
 
-def card(w: int, h: int, body: str, title: str, desc: str, style: str = "", band: bool = False) -> str:
-    """A plain white box with GitHub's border colour; the hero gets a strip of the five chart colours on top."""
+def card(w: int, h: int, body: str, title: str, desc: str, style: str = "", band: bool = False, blobs=()) -> str:
+    """A white box with GitHub's border colour, optional soft colour glows, and (for the hero) a five-colour strip on top."""
     strip = ""
     if band:
         sw = w / len(BAND)
         strip = "".join(f'<rect x="{k * sw:.1f}" y="0" width="{sw + .5:.1f}" height="8" fill="{c}"/>' for k, c in enumerate(BAND))
+    glow = "".join(f'<circle cx="{x}" cy="{y}" r="{r}" fill="{c}" fill-opacity="{o}" filter="url(#blur)"/>' for x, y, r, c, o in blobs)
     return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="{w}" height="{h}" role="img" aria-labelledby="t d">
 <title id="t">{esc(title)}</title><desc id="d">{esc(desc)}</desc>
-<defs><clipPath id="card"><rect x="1" y="1" width="{w - 2}" height="{h - 2}" rx="12"/></clipPath></defs>
-<style>{style}@media (prefers-reduced-motion: reduce){{*{{animation:none!important}}}}</style>
-<g clip-path="url(#card)"><rect width="{w}" height="{h}" fill="{C['bg']}"/>{strip}
+<defs><clipPath id="card"><rect x="1" y="1" width="{w - 2}" height="{h - 2}" rx="12"/></clipPath>
+<filter id="blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="46"/></filter></defs>
+<style>{style}{REDUCED}</style>
+<g clip-path="url(#card)"><rect width="{w}" height="{h}" fill="{C['bg']}"/>{glow}{strip}
 {body}
 </g>
 <rect x="1" y="1" width="{w - 2}" height="{h - 2}" rx="12" fill="none" stroke="{C['line']}" stroke-width="1.5"/>
@@ -66,11 +69,18 @@ def card(w: int, h: int, body: str, title: str, desc: str, style: str = "", band
 '''
 
 
-def label(x, y, s, col) -> tuple[str, float]:
-    """A GitHub-style issue label: tinted fill, coloured text."""
-    w = len(s) * 7.9 + 24
-    return (f'<rect x="{x:.1f}" y="{y}" width="{w:.1f}" height="28" rx="14" fill="{col}" fill-opacity=".12" stroke="{col}" stroke-opacity=".35"/>'
-            + txt(x + w / 2, y + 19, esc(s), 13.5, col, 600, SANS, "middle")), w
+def pill(x, y, s, col, h=28, size=13.5) -> tuple[str, float]:
+    """A solid colour tag with white text."""
+    w = len(s) * size * .58 + 26
+    return (f'<rect x="{x:.1f}" y="{y}" width="{w:.1f}" height="{h}" rx="{h / 2}" fill="{col}"/>'
+            + txt(x + w / 2, y + h / 2 + size * .36, esc(s), size, "#ffffff", 600, SANS, "middle")), w
+
+
+def headed_box(x, y, w, h, head_h, col, rx=10) -> str:
+    """A tinted box whose top is a solid colour header."""
+    return (f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{rx}" fill="{col}" fill-opacity=".08"/>'
+            f'<rect x="{x}" y="{y}" width="{w}" height="{head_h}" rx="{rx}" fill="{col}"/>'
+            f'<rect x="{x}" y="{y + head_h - rx}" width="{w}" height="{rx}" fill="{col}"/>')
 
 
 def path(pts, close=False) -> str:
@@ -92,46 +102,97 @@ def get(url: str, data: bytes | None = None, headers: dict | None = None, timeou
 
 # ---------------------------------------------------------------- hero
 def hero() -> str:
-    parts = [txt(52, 74, "Data science · Machine learning · AI/ML engineering", 16, C["ink2"], 600),
-             txt(48, 148, "Senior Data Scientist", 66, C["ink"], 800, extra='letter-spacing="-1.5"'),
-             txt(52, 194, "8+ years of predictive modeling, data pipelines and, more recently,", 19, C["ink2"]),
-             txt(52, 220, "LLM and RAG systems that people rely on day to day.", 19, C["ink2"])]
+    parts = [txt(52, 76, f'<tspan fill="{C["blue"]}">Data science</tspan>  ·  <tspan fill="{C["teal"]}">Machine learning</tspan>'
+                         f'  ·  <tspan fill="{C["plum"]}">AI/ML engineering</tspan>', 16.5, C["ink3"], 700),
+             txt(48, 150, "Senior Data Scientist", 66, C["ink"], 800, extra='letter-spacing="-1.5"')]
+    parts += [f'<rect x="{52 + k * 66}" y="170" width="58" height="6" rx="3" fill="{c}"/>' for k, c in enumerate(BAND)]
+    parts += [txt(52, 214, "8+ years of predictive modeling, data pipelines and, more recently,", 19, C["ink2"]),
+              txt(52, 240, "LLM and RAG systems that people rely on day to day.", 19, C["ink2"])]
     x = 52
     for s, col in (("LLM & RAG", C["plum"]), ("Predictive ML", C["blue"]), ("Data engineering", C["teal"]),
                    ("Evaluation", C["amber"]), ("MLOps", C["coral"])):
-        svg, w = label(x, 248, s, col)
+        svg, w = pill(x, 268, s, col)
         parts.append(svg)
         x += w + 10
 
     # right: a small forecast figure, the kind of plot that ends up in most of my write-ups
-    X0, X1, Y0, Y1 = 880, 1156, 56, 250
-    parts.append(f'<rect x="{X0 - 16}" y="{Y0 - 22}" width="{X1 - X0 + 32}" height="{Y1 - Y0 + 64}" rx="10" fill="{C["soft"]}"/>')
+    X0, X1, Y0, Y1 = 880, 1156, 66, 268
+    parts.append(f'<rect x="{X0 - 18}" y="{Y0 - 30}" width="{X1 - X0 + 36}" height="{Y1 - Y0 + 70}" rx="12" fill="#ffffff" fill-opacity=".75" stroke="{C["line"]}"/>')
     rnd = random.Random(1227)
     xo, n_h, n_f = X0 + 160, 28, 10
-    y, hist = 172.0, []
+    y, hist = 182.0, []
     for i in range(n_h + 1):
         hist.append((X0 + (xo - X0) * i / n_h, y))
         y += rnd.gauss(-0.4, 5.0)
-    yo, sig, dx = hist[-1][1], 6.4, (X1 - xo) / n_f
+    yo, sig, dx = hist[-1][1], 6.6, (X1 - xo) / n_f
     band = lambda z: [(xo + k * dx, yo - z * sig * math.sqrt(k)) for k in range(n_f + 1)] + \
         [(xo + k * dx, yo + z * sig * math.sqrt(k)) for k in range(n_f, -1, -1)]
     real, ry, rr = [], yo, random.Random(7)
     for k in range(1, n_f + 1):
         ry = min(max(ry + rr.gauss(0.3, 4.6), yo - sig * math.sqrt(k)), yo + sig * math.sqrt(k))
         real.append((xo + k * dx, ry))
-    parts += [txt(X0, Y0 - 2, "7-day forecast, 80% / 95% intervals", 12, C["ink2"], 600),
+    parts += [txt(X0, Y0 - 8, "7-day forecast, 80% / 95% intervals", 12.5, C["ink"], 700),
               f'<line x1="{X0}" x2="{X1}" y1="{Y1}" y2="{Y1}" stroke="{C["line"]}"/>',
-              f'<line x1="{xo}" x2="{xo}" y1="{Y0 + 14}" y2="{Y1}" stroke="{C["ink3"]}" stroke-dasharray="3 3"/>',
-              f'<path d="{path(band(1.96), True)}" fill="{C["blue"]}" fill-opacity=".15"/>',
-              f'<path d="{path(band(1.2816), True)}" fill="{C["blue"]}" fill-opacity=".3"/>',
-              f'<path d="{path([(xo, yo), (X1, yo)])}" stroke="{C["amber"]}" stroke-width="2" stroke-dasharray="5 4" fill="none"/>',
-              f'<path d="{path(hist)}" fill="none" stroke="{C["ink"]}" stroke-width="2" stroke-linejoin="round"/>',
-              "".join(f'<circle cx="{px:.1f}" cy="{py:.1f}" r="3.2" fill="{C["coral"]}"/>' for px, py in real),
-              txt(X0, Y1 + 20, "history", 11.5, C["ink3"]), txt(xo + 6, Y1 + 20, "forecast", 11.5, C["ink3"]),
-              txt(X1, Y1 + 20, "● actual", 11.5, C["coral"], 600, SANS, "end")]
-    return card(1200, 310, "\n".join(parts), "Senior Data Scientist",
+              f'<line x1="{xo}" x2="{xo}" y1="{Y0 + 10}" y2="{Y1}" stroke="{C["ink3"]}" stroke-dasharray="3 3"/>',
+              f'<path d="{path(band(1.96), True)}" fill="{C["blue"]}" fill-opacity=".18"/>',
+              f'<path d="{path(band(1.2816), True)}" fill="{C["blue"]}" fill-opacity=".38"/>',
+              f'<path d="{path([(xo, yo), (X1, yo)])}" stroke="{C["amber"]}" stroke-width="2.2" stroke-dasharray="5 4" fill="none"/>',
+              f'<path d="{path(hist)}" fill="none" stroke="{C["plum"]}" stroke-width="2.2" stroke-linejoin="round"/>',
+              "".join(f'<circle cx="{px:.1f}" cy="{py:.1f}" r="3.4" fill="{C["coral"]}" stroke="#ffffff" stroke-width="1"/>' for px, py in real),
+              txt(X0, Y1 + 22, "● history", 12, C["plum"], 600), txt(xo + 4, Y1 + 22, "- - median", 12, C["amber"], 600),
+              txt(X1, Y1 + 22, "● actual", 12, C["coral"], 600, SANS, "end")]
+    return card(1200, 340, "\n".join(parts), "Senior Data Scientist",
                 "Senior Data Scientist: 8+ years of predictive modeling, data pipelines and LLM and RAG systems. "
-                "A small forecast plot with 80% and 95% intervals and the actual values landing inside them.", band=True)
+                "A small forecast plot with 80% and 95% intervals and the actual values landing inside them.",
+                band=True, blobs=[(1090, 60, 150, C["plum"], .22), (900, 330, 140, C["teal"], .2), (560, 20, 110, C["amber"], .16)])
+
+
+# ---------------------------------------------------------------- what I build
+FOCUS = [
+    ("01", "LLM + RAG", C["plum"], ["LangChain · OpenAI APIs", "embeddings · vector search", "question answering", "document summarization"]),
+    ("02", "Predictive ML", C["blue"], ["regression · classification", "XGBoost · PyTorch · TF", "clustering · random forest", "feature engineering"]),
+    ("03", "Data pipelines", C["teal"], ["ETL / ELT · data cleaning", "Spark · Databricks · Airflow", "Snowflake · BigQuery", "SQL · Python · R"]),
+    ("04", "Eval + MLOps", C["coral"], ["LLM + retrieval evaluation", "CV · F1 · ROC-AUC · RMSE", "A/B · hypothesis testing", "FastAPI · Docker · K8s · AWS"]),
+]
+
+
+def whoami() -> str:
+    style = """.rise{animation:rise .8s ease-out both}@keyframes rise{from{opacity:0;transform:translateY(8px)}}"""
+    parts = [txt(40, 64, "What I build", 32, C["ink"], 800, extra='letter-spacing="-.5"'),
+             txt(1160, 62, f'<tspan fill="{C["plum"]}">class</tspan> <tspan fill="{C["blue"]}" font-weight="700">SeniorDataScientist</tspan>'
+                           f'(<tspan fill="{C["teal"]}">MLEngineer</tspan>, <tspan fill="{C["coral"]}">AIEngineer</tspan>):', 14, C["ink2"], 500, MONO, "end")]
+    tw, gap, ty, th = 266, 22, 92, 262
+    for i, (num, name, col, rows) in enumerate(FOCUS):
+        x = 40 + i * (tw + gap)
+        g = [f'<g class="rise" style="animation-delay:{i * .1:.1f}s">', headed_box(x, ty, tw, th, 66, col),
+             txt(x + 20, ty + 26, num, 13, "#ffffff", 700, MONO, extra='fill-opacity=".8"'),
+             txt(x + 20, ty + 52, esc(name), 21, "#ffffff", 800)]
+        for j, row in enumerate(rows):
+            yy = ty + 106 + j * 38
+            g.append(f'<circle cx="{x + 26}" cy="{yy - 5}" r="4.5" fill="{col}"/>' + txt(x + 40, yy, esc(row), 15, C["ink"], 500))
+        g.append("</g>")
+        parts.append("".join(g))
+    parts.append(f'<rect x="40" y="378" width="1120" height="42" rx="10" fill="{C["soft"]}"/>'
+                 + txt(60, 404, f'<tspan fill="{C["coral"]}" font-weight="700">principle</tspan> = "if it isn\'t out-of-sample, it didn\'t happen"'
+                                f'     <tspan fill="{C["teal"]}" font-weight="700">reports</tspan> = "intervals, not point estimates, and the misses too"',
+                       13.5, C["ink2"], 500, MONO))
+    return card(1200, 450, "\n".join(parts), "What I build: four focus areas",
+                "LLM and RAG applications; predictive machine learning; data pipelines; evaluation and MLOps. "
+                "Principle: if it isn't out-of-sample, it didn't happen.", style,
+                blobs=[(1150, 0, 120, C["amber"], .14), (40, 450, 120, C["blue"], .12)])
+
+
+# ---------------------------------------------------------------- divider
+def divider() -> str:
+    seg = "".join(f'<rect class="s" style="animation-delay:{k * .35:.2f}s" x="{518 + k * 34}" y="12" width="28" height="6" rx="3" fill="{c}"/>'
+                  for k, c in enumerate(BAND))
+    return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 30" width="1200" height="30" role="img" aria-label="divider">
+<defs><linearGradient id="l" x1="0" x2="1"><stop offset="0" stop-color="{C['line']}" stop-opacity="0"/><stop offset="1" stop-color="{C['line']}"/></linearGradient>
+<linearGradient id="r" x1="0" x2="1"><stop offset="0" stop-color="{C['line']}"/><stop offset="1" stop-color="{C['line']}" stop-opacity="0"/></linearGradient></defs>
+<style>.s{{animation:s 3.5s ease-in-out infinite}}@keyframes s{{0%,100%{{opacity:1}}50%{{opacity:.45}}}}{REDUCED}</style>
+<rect x="80" y="14" width="426" height="2" fill="url(#l)"/><rect x="694" y="14" width="426" height="2" fill="url(#r)"/>{seg}
+</svg>
+'''
 
 
 # ---------------------------------------------------------------- pipeline
@@ -149,82 +210,99 @@ STAGES = [
     ("Serve", C["plum"], [("APIs", "FastAPI, REST"), ("Dashboards", "Tableau, Power BI"),
                           ("Deploy", "Docker, K8s, AWS"), ("Monitoring", "drift, append-only log")]),
 ]
+GATES = ["schema check", "point-in-time", "leakage audit", "beats baseline?", "release gate"]
 
 
 def pipeline() -> str:
-    cw, gap, x0, top = 176, 16, 32, 28
+    cw, gap, x0, top, lane = 176, 16, 32, 28, 384
+    style = """.gate{transform:rotate(45deg);animation:gate 6s ease-in-out infinite}
+@keyframes gate{0%,100%{transform:rotate(45deg) scale(1)}50%{transform:rotate(45deg) scale(1.3)}}"""
     parts = []
     for i, (name, col, rows) in enumerate(STAGES):
         x = x0 + i * (cw + gap)
-        parts.append(f'<rect x="{x}" y="{top}" width="{cw}" height="44" rx="8" fill="{col}"/>'
-                     + txt(x + 16, top + 28, f"{i + 1}", 15, "#ffffff", 400, SANS, extra='fill-opacity=".8"')
-                     + txt(x + 34, top + 28, name, 16, "#ffffff", 700)
-                     + f'<rect x="{x}" y="{top + 52}" width="{cw}" height="250" rx="8" fill="{C["soft"]}"/>')
+        parts.append(headed_box(x, top, cw, 306, 46, col)
+                     + txt(x + 16, top + 30, f"{i + 1}", 15, "#ffffff", 400, SANS, extra='fill-opacity=".8"')
+                     + txt(x + 34, top + 30, name, 17, "#ffffff", 800))
         for j, (main, sub) in enumerate(rows):
-            y = top + 86 + j * 58
-            parts.append(f'<rect x="{x + 14}" y="{y - 12}" width="4" height="34" rx="2" fill="{col}"/>'
-                         + txt(x + 28, y + 1, esc(main), 14.5, C["ink"], 600) + txt(x + 28, y + 19, esc(sub), 12.5, C["ink2"]))
+            y = top + 84 + j * 62
+            parts.append(f'<rect x="{x + 12}" y="{y - 20}" width="{cw - 24}" height="50" rx="8" fill="#ffffff"/>'
+                         f'<rect x="{x + 12}" y="{y - 20}" width="4" height="50" rx="2" fill="{col}"/>'
+                         + txt(x + 26, y + 1, esc(main), 14.5, C["ink"], 600) + txt(x + 26, y + 19, esc(sub), 12.5, C["ink2"]))
         if i < len(STAGES) - 1:
-            ax = x + cw + 4
-            parts.append(f'<path d="M{ax + 2},{top + 16}l6,6l-6,6" stroke="{C["ink3"]}" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>')
-    return card(1200, 360, "\n".join(parts), "How a project usually goes",
-                "Six stages from sources to serving, with the tools used at each: sources, ingest, transform, model, evaluate, serve.")
+            nxt = STAGES[i + 1][1]
+            ax, gx = x + cw + 4, x + cw + gap / 2
+            parts.append(f'<path d="M{ax + 2},{top + 17}l6,6l-6,6" stroke="{nxt}" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>'
+                         f'<line x1="{gx}" x2="{gx}" y1="{top + 310}" y2="{lane - 10}" stroke="{C["grey"]}" stroke-dasharray="2 3"/>'
+                         f'<g transform="translate({gx} {lane})"><rect class="gate" style="animation-delay:{i * 1.1:.1f}s" x="-8" y="-8" width="16" height="16" rx="3" fill="{nxt}" stroke="#ffffff" stroke-width="2"/></g>'
+                         + txt(gx, lane + 30, esc(GATES[i]), 13, nxt, 700, SANS, "middle"))
+    lane_d = f"M{x0},{lane}H{1200 - x0}"
+    packets = "".join(f'<circle r="4" fill="{c}"><animateMotion dur="10s" begin="{k * 2}s" repeatCount="indefinite" path="{lane_d}"/></circle>'
+                      for k, c in enumerate(BAND))
+    parts.append(f'<path d="{lane_d}" stroke="{C["line"]}" stroke-width="2"/>{packets}')
+    return card(1200, 440, "\n".join(parts), "How a project usually goes",
+                "Six stages from sources to serving, with the tools used at each, and a quality gate between stages: "
+                "schema check, point-in-time joins, leakage audit, beating the baseline, and a release gate.", style)
 
 
 # ---------------------------------------------------------------- project cards
-def project_card(repo, col, question, method, results, right, live=None, h=372, link="") -> str:
+def project_card(tag, repo, col, question, method, results, right, live=None, h=372, link="", blob=None) -> str:
     style = """.ping{transform-box:fill-box;transform-origin:center;animation:ping 2s ease-out infinite}
-@keyframes ping{from{transform:scale(1);opacity:.7}to{transform:scale(2.6);opacity:0}}"""
-    parts = [f'<rect x="0" y="0" width="6" height="{h}" fill="{col}"/>', txt(40, 50, esc(repo), 14, col, 700, MONO)]
+@keyframes ping{from{transform:scale(1);opacity:.7}to{transform:scale(2.6);opacity:0}}
+.grow{transform-box:fill-box;transform-origin:0 50%;animation:grow 1.2s cubic-bezier(.2,.8,.2,1) both}@keyframes grow{from{transform:scaleX(0)}}"""
+    tg, tw = pill(40, 30, tag, col, 26, 12.5)
+    parts = [f'<rect x="0" y="0" width="8" height="{h}" fill="{col}"/>', tg, txt(40 + tw + 12, 48, esc(repo), 15, col, 700, MONO)]
     if live:
         lw = len(live) * 7.4 + 38
-        parts.append(f'<rect x="{1164 - lw:.1f}" y="31" width="{lw:.1f}" height="26" rx="13" fill="{C["green"]}" fill-opacity=".1" stroke="{C["green"]}" stroke-opacity=".4"/>'
-                     f'<circle class="ping" cx="{1164 - lw + 15:.1f}" cy="44" r="4" fill="{C["green"]}"/><circle cx="{1164 - lw + 15:.1f}" cy="44" r="4" fill="{C["green"]}"/>'
-                     + txt(1164 - lw + 27, 48.5, esc(live), 12.5, C["green"], 600))
+        parts.append(f'<rect x="{1164 - lw:.1f}" y="30" width="{lw:.1f}" height="26" rx="13" fill="{C["green"]}" fill-opacity=".12" stroke="{C["green"]}" stroke-opacity=".45"/>'
+                     f'<circle class="ping" cx="{1164 - lw + 15:.1f}" cy="43" r="4" fill="{C["green"]}"/><circle cx="{1164 - lw + 15:.1f}" cy="43" r="4" fill="{C["green"]}"/>'
+                     + txt(1164 - lw + 27, 47.5, esc(live), 12.5, C["green"], 700))
     for k, line in enumerate(question):
-        parts.append(txt(40, 92 + k * 30, esc(line), 23, C["ink"], 700))
-    y = 92 + len(question) * 30 + 6
+        parts.append(txt(40, 94 + k * 30, esc(line), 23, C["ink"], 800))
+    y = 94 + len(question) * 30 + 6
     for line in method:
         parts.append(txt(40, y, esc(line), 14, C["ink2"]))
         y += 21
     y += 16
     for mark, mcol, line in results:
-        parts.append(f'<circle cx="49" cy="{y - 5}" r="9" fill="{mcol}"/>' + txt(49, y - 0.5, mark, 11, "#ffffff", 800, SANS, "middle")
+        parts.append(f'<circle cx="49" cy="{y - 5}" r="9.5" fill="{mcol}"/>' + txt(49, y - 0.5, mark, 11, "#ffffff", 800, SANS, "middle")
                      + txt(68, y, esc(line), 15.5, C["ink"]))
         y += 29
     if link:
-        parts.append(txt(40, h - 24, esc(link), 13, C["blue"], 500, MONO))
+        parts.append(txt(40, h - 24, esc(link), 13, col, 600, MONO))
     parts.append(right)
-    return card(1200, h, "\n".join(parts), repo, " ".join(question) + " " + " ".join(r[2] for r in results), style)
+    return card(1200, h, "\n".join(parts), f"{tag} {repo}", " ".join(question) + " " + " ".join(r[2] for r in results), style,
+                blobs=[(1180, 10, 130, blob or col, .14)])
 
 
-def panel(x, y, w, h, title) -> str:
-    return (f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="10" fill="{C["soft"]}"/>'
-            + txt(x + 18, y + 28, esc(title), 13, C["ink2"], 600))
+def panel(x, y, w, h, title, col=None) -> str:
+    col = col or C["blue"]
+    return (f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="10" fill="{col}" fill-opacity=".07" stroke="{col}" stroke-opacity=".25"/>'
+            + txt(x + 18, y + 28, esc(title), 13.5, col, 700))
 
 
 def churn_card() -> str:
-    X, Y = 680, 76
-    right = [panel(X, Y, 484, 252, "Churners found per 100 calls, per week")]
+    X, Y, col = 680, 76, C["coral"]
+    right = [panel(X, Y, 484, 252, "Churners found per 100 calls, per week", col)]
     groups = [("Synthetic data, 13 test weeks", 9.4, 19.5), ("Real data (KKBox), 8 test weeks", 58, 97)]
     for g, (name, rule, model) in enumerate(groups):
         gy, top = Y + 64 + g * 96, max(rule, model)
-        right.append(txt(X + 18, gy, esc(name), 13, C["ink"], 600))
-        for k, (lab, v, col) in enumerate((("current rule", rule, C["grey"]), ("XGBoost list", model, C["coral"]))):
+        right.append(txt(X + 18, gy, esc(name), 13, C["ink"], 700))
+        for k, (lab, v, bc) in enumerate((("current rule", rule, C["grey"]), ("XGBoost list", model, col))):
             by, bw = gy + 12 + k * 26, 230 * v / top
             right.append(txt(X + 18, by + 14, lab, 12.5, C["ink2"])
-                         + f'<rect x="{X + 124}" y="{by + 2}" width="{bw:.1f}" height="17" rx="3" fill="{col}"/>'
+                         + f'<rect class="grow" style="animation-delay:{.2 + g * .3 + k * .15:.2f}s" x="{X + 124}" y="{by + 2}" width="{bw:.1f}" height="17" rx="4" fill="{bc}"/>'
                          + txt(X + 132 + bw, by + 15.5, f"{v:g}", 13, C["ink"], 700))
-        right.append(txt(X + 466, gy + 42, f"{model / rule:.1f}×", 26, C["coral"], 800, SANS, "end"))
-    right.append(txt(X + 18, Y + 238, "Churn = voluntary within 30 days (synthetic) / no renewal within 30 days (KKBox)", 11, C["ink3"]))
+        right.append(f'<rect x="{X + 400}" y="{gy + 14}" width="68" height="38" rx="8" fill="{C["plum"] if g else col}"/>'
+                     + txt(X + 434, gy + 40, f"{model / rule:.1f}×", 20, "#ffffff", 800, SANS, "middle"))
+    right.append(txt(X + 18, Y + 238, "Churn = voluntary within 30 days (synthetic) / no renewal within 30 days (KKBox)", 11, C["ink2"]))
     return project_card(
-        "customer-churn-retention-lab", C["coral"],
+        "EXP-01", "customer-churn-retention-lab", col,
         ["Who should a 100-call retention team phone each", "Monday, and does calling them pay for itself?"],
         ["Point-in-time SQL snapshots, capacity-aware ranking, leakage audits,", "and a pre-registered trial judged on profit rather than AUC."],
         [("✓", C["green"], "About 2× the churners of the current rule, in all 13 test weeks"),
          ("✓", C["green"], "Holds on real data: 97 vs 58 churners per 100 calls"),
          ("!", C["amber"], "Trial cut churn by 3.6 pp, but the profit interval still includes 0")],
-        "".join(right), link="github.com/minion1227/customer-churn-retention-lab")
+        "".join(right), link="github.com/minion1227/customer-churn-retention-lab", blob=C["amber"])
 
 
 def alphacast_card(D: dict) -> str:
@@ -238,33 +316,33 @@ def alphacast_card(D: dict) -> str:
     solid = [f"{4 * m['h']}h" for m in rows if m.get("lo") is not None and m["lo"] > 0]
     weak = [f"{4 * m['h']}h" for m in rows if not (m.get("lo") is not None and m["lo"] > 0)]
     X, Y, W = 680, 76, 484
-    right = [panel(X, Y, W, 150, "CRPS skill vs. a tuned baseline, with 95% CI")]
+    right = [panel(X, Y, W, 150, "CRPS skill vs. a tuned baseline, with 95% CI", C["blue"])]
     lo_ax, hi_ax = min(-0.5, *(m["lo"] * 100 for m in rows if m.get("lo") is not None)), max(1, *(m["hi"] * 100 for m in rows if m.get("hi") is not None))
     sx = lambda v: X + 104 + (W - 280) * (v - lo_ax) / (hi_ax - lo_ax)
     zx = sx(0)
     right.append(f'<line x1="{zx:.1f}" x2="{zx:.1f}" y1="{Y + 42}" y2="{Y + 136}" stroke="{C["ink3"]}" stroke-dasharray="3 4"/>'
-                 + txt(zx, Y + 146, "0 = baseline", 10.5, C["ink3"], 400, SANS, "middle"))
+                 + txt(zx, Y + 146, "0 = baseline", 10.5, C["ink2"], 400, SANS, "middle"))
     for k, m in enumerate(rows):
         yy = Y + 58 + k * 28
         ok = m.get("lo") is not None and m["lo"] > 0
-        col = C["blue"] if ok else C["grey"]
-        right.append(txt(X + 18, yy + 4.5, f"{4 * m['h']} hours", 13, C["ink"], 600))
+        col = [C["blue"], C["teal"], C["plum"]][k % 3] if ok else C["grey"]
+        right.append(txt(X + 18, yy + 4.5, f"{4 * m['h']} hours", 13, C["ink"], 700))
         if m.get("lo") is not None:
-            right.append(f'<line x1="{sx(m["lo"] * 100):.1f}" x2="{sx(m["hi"] * 100):.1f}" y1="{yy}" y2="{yy}" stroke="{col}" stroke-width="3" stroke-linecap="round"/>')
-        right.append(f'<circle cx="{sx(m["skill"] * 100):.1f}" cy="{yy}" r="5.5" fill="{col}" stroke="{C["soft"]}" stroke-width="2"/>')
+            right.append(f'<line class="grow" style="animation-delay:{.2 + k * .15:.2f}s" x1="{sx(m["lo"] * 100):.1f}" x2="{sx(m["hi"] * 100):.1f}" y1="{yy}" y2="{yy}" stroke="{col}" stroke-width="3.5" stroke-linecap="round"/>')
+        right.append(f'<circle cx="{sx(m["skill"] * 100):.1f}" cy="{yy}" r="6" fill="{col}" stroke="#ffffff" stroke-width="2"/>')
         lab = f'{m["skill"] * 100:+.1f}%' + (f' [{m["lo"] * 100:+.1f}, {m["hi"] * 100:+.1f}]' if m.get("lo") is not None else "")
-        right.append(txt(X + W - 16, yy + 4.5, lab.replace("-", "−"), 12, C["ink"], 600, MONO, "end"))
+        right.append(txt(X + W - 16, yy + 4.5, lab.replace("-", "−"), 12, col if ok else C["ink2"], 700, MONO, "end"))
     # tonight's 7-day range, on its own scale
     Y2 = Y + 162
-    right.append(panel(X, Y2, W, 120, f"Live 7-day forecast, issued {issued} UTC"))
+    right.append(panel(X, Y2, W, 120, f"Live 7-day forecast, issued {issued} UTC", C["teal"]))
     a, b, c0, med = qi(r7, 0.025), qi(r7, 0.975), r7["last"], r7["median"]
     s2 = lambda v: X + 20 + (W - 40) * (v - a) / (b - a)
-    right.append(f'<rect x="{s2(a):.1f}" y="{Y2 + 46}" width="{s2(b) - s2(a):.1f}" height="12" rx="6" fill="{C["blue"]}" fill-opacity=".2"/>'
-                 f'<rect x="{s2(qi(r7, .1)):.1f}" y="{Y2 + 46}" width="{s2(qi(r7, .9)) - s2(qi(r7, .1)):.1f}" height="12" rx="6" fill="{C["blue"]}" fill-opacity=".55"/>'
+    right.append(f'<rect class="grow" x="{s2(a):.1f}" y="{Y2 + 46}" width="{s2(b) - s2(a):.1f}" height="12" rx="6" fill="{C["teal"]}" fill-opacity=".25"/>'
+                 f'<rect class="grow" style="animation-delay:.2s" x="{s2(qi(r7, .1)):.1f}" y="{Y2 + 46}" width="{s2(qi(r7, .9)) - s2(qi(r7, .1)):.1f}" height="12" rx="6" fill="{C["teal"]}" fill-opacity=".7"/>'
                  f'<line x1="{s2(c0):.1f}" x2="{s2(c0):.1f}" y1="{Y2 + 40}" y2="{Y2 + 64}" stroke="{C["ink"]}" stroke-width="2" stroke-dasharray="2 2"/>'
-                 f'<circle cx="{s2(med):.1f}" cy="{Y2 + 52}" r="5.5" fill="{C["amber"]}" stroke="{C["soft"]}" stroke-width="2"/>')
-    right.append(txt(s2(a), Y2 + 77, "2.5%", 10.5, C["ink3"]) + txt(s2(b), Y2 + 77, "97.5%", 10.5, C["ink3"], 400, SANS, "end")
-                 + txt(s2(c0), Y2 + 77, "now", 10.5, C["ink2"], 600, SANS, "middle"))
+                 f'<circle cx="{s2(med):.1f}" cy="{Y2 + 52}" r="6" fill="{C["amber"]}" stroke="#ffffff" stroke-width="2"/>')
+    right.append(txt(s2(a), Y2 + 77, "2.5%", 10.5, C["ink2"]) + txt(s2(b), Y2 + 77, "97.5%", 10.5, C["ink2"], 400, SANS, "end")
+                 + txt(s2(c0), Y2 + 77, "now", 10.5, C["ink"], 700, SANS, "middle"))
     right.append(txt(X + 20, Y2 + 103, f"80% range τ{qi(r7, .1):.5f} – τ{qi(r7, .9):.5f}  ·  median τ{med:.5f}  ·  P(up) {r7['p_up'] * 100:.0f}%", 12, C["ink"], 500, MONO))
     track = D.get("track") or {}
     ledger = (f"Public ledger: {track.get('n_issued', 0)} forecasts issued, {track.get('n_scored', 0)} scored (spec {track.get('spec')})."
@@ -277,11 +355,11 @@ def alphacast_card(D: dict) -> str:
     results.append(("✗", C["red"], "No point forecast beats the random walk"))
     cov = f" · 7-day 80% range held {m7['cov80'] * 100:.1f}% of {int(m7['n'])} closes" if m7 and m7.get("cov80") is not None else ""
     return project_card(
-        "alphacast", C["blue"],
+        "EXP-02", "alphacast", C["blue"],
         ["Can on-chain pool data forecast a Bittensor subnet", "token better than a random walk?"],
         ["Eight models, walk-forward evaluation, CRPS against adaptive random walks.", ledger],
         results, "".join(right), live="live, updated nightly", h=380,
-        link="minion1227.github.io/alphacast" + cov)
+        link="minion1227.github.io/alphacast" + cov, blob=C["teal"])
 
 
 # ---------------------------------------------------------------- activity
@@ -322,7 +400,7 @@ def milestones() -> list[tuple[dt.date, str]]:
 
 
 def activity(contrib: tuple[list[tuple[dt.date, int]], str], marks: list[tuple[dt.date, str]]) -> str:
-    days, _source = contrib
+    days, source = contrib
     first = next((d for d, v in days if v), days[0][0])
     first = first.replace(day=1)
     days = [(d, v) for d, v in days if d >= first]
@@ -338,8 +416,8 @@ def activity(contrib: tuple[list[tuple[dt.date, int]], str], marks: list[tuple[d
     peak = max(days, key=lambda p: p[1])
     # two stacked panels on one time axis, each with its own scale: cumulative total above, daily counts below
     X, W = 40, 756
-    T0, T1 = 104, 262
-    B0, B1 = 282, 324
+    T0, T1 = 112, 266
+    B0, B1 = 286, 328
     n = len(days)
     sx = lambda i: X + W * i / max(1, n - 1)
     cum, acc = [], 0
@@ -349,9 +427,9 @@ def activity(contrib: tuple[list[tuple[dt.date, int]], str], marks: list[tuple[d
     sy = lambda c: T1 - (T1 - T0) * c / max(1, total)
     area = [(sx(i), sy(c)) for i, c in enumerate(cum)]
     vmax = max(v for _, v in days) or 1
-    bars = "".join(f'<rect x="{sx(i) - 1:.1f}" y="{B1 - (B1 - B0) * v / vmax:.1f}" width="2.4" height="{(B1 - B0) * v / vmax:.1f}" fill="{C["teal"]}"/>'
+    bars = "".join(f'<rect x="{sx(i) - 1:.1f}" y="{B1 - (B1 - B0) * v / vmax:.1f}" width="2.4" height="{(B1 - B0) * v / vmax:.1f}" fill="url(#bars)"/>'
                    for i, (_, v) in enumerate(days) if v)
-    months = "".join(txt(sx(i), B1 + 19, d.strftime("%b"), 11.5, C["ink3"], 400, SANS, "middle")
+    months = "".join(txt(sx(i), B1 + 19, d.strftime("%b"), 11.5, C["ink2"], 500, SANS, "middle")
                      for i, (d, _) in enumerate(days) if d.day == 1)
     halo = f'stroke="{C["bg"]}" stroke-width="4" paint-order="stroke"'
     mk = []
@@ -360,36 +438,78 @@ def activity(contrib: tuple[list[tuple[dt.date, int]], str], marks: list[tuple[d
         if 0 <= i < n:
             x = sx(i)
             mk.append(f'<line x1="{x:.1f}" x2="{x:.1f}" y1="{T0 + 34}" y2="{B1}" stroke="{C["coral"]}" stroke-dasharray="3 3"/>'
-                      + txt(x - 8, T0 + 84 + 18 * len(mk), "created " + esc(name), 12, C["ink"], 600, SANS, "end", halo))
+                      + txt(x - 8, T0 + 84 + 18 * len(mk), "new repo: " + esc(name), 12, C["coral"], 700, SANS, "end", halo))
+    style = """.draw{stroke-dasharray:1;animation:draw 2.6s cubic-bezier(.45,.05,.25,1) both}@keyframes draw{from{stroke-dashoffset:1}}
+.grow{transform-box:fill-box;transform-origin:50% 100%;animation:grow 1s ease-out both}@keyframes grow{from{transform:scaleY(0)}}"""
     SX = 840
     stats = [("Contributions", f"{total:,}", C["blue"]), ("Active days", f"{active}", C["teal"]),
-             ("Longest streak", f"{longest} days", C["amber"]), ("Busiest day", f"{peak[1]} on {peak[0]:%d %b}", C["coral"])]
-    st = [panel(SX, 72, 324, 298, "Summary")]
+             ("Longest streak", f"{longest} days", C["amber"]), ("Busiest day", f"{peak[1]} · {peak[0]:%d %b}", C["coral"])]
+    st = []
     for k, (lab, val, col) in enumerate(stats):
-        yy = 126 + k * 40
-        st.append(f'<rect x="{SX + 18}" y="{yy - 11}" width="4" height="14" rx="2" fill="{col}"/>'
-                  + txt(SX + 30, yy, esc(lab), 13.5, C["ink2"]) + txt(SX + 306, yy, esc(val), 19, C["ink"], 700, SANS, "end"))
+        tx, ty = SX + (k % 2) * 166, 30 + (k // 2) * 84
+        st.append(f'<rect x="{tx}" y="{ty}" width="158" height="74" rx="10" fill="{col}" fill-opacity=".1" stroke="{col}" stroke-opacity=".3"/>'
+                  + txt(tx + 14, ty + 26, esc(lab), 12.5, col, 700) + txt(tx + 14, ty + 56, esc(val), 22, C["ink"], 800))
+    st.append(f'<rect x="{SX}" y="204" width="324" height="166" rx="10" fill="{C["plum"]}" fill-opacity=".07" stroke="{C["plum"]}" stroke-opacity=".25"/>'
+              + txt(SX + 14, 230, f"By weekday · busiest {busiest}", 12.5, C["plum"], 700))
     wmax = max(wd) or 1
+    wcol = [C["blue"], C["teal"], C["green"], C["amber"], C["coral"], C["plum"], C["blue"]]
     for k, v in enumerate(wd):
-        bx, bh = SX + 30 + k * 40, 52 * v / wmax
-        st.append(f'<rect x="{bx}" y="{344 - bh:.1f}" width="22" height="{bh:.1f}" rx="3" fill="{C["plum"]}" fill-opacity="{.35 + .65 * v / wmax:.2f}"/>'
-                  + txt(bx + 11, 361, "MTWTFSS"[k], 11.5, C["ink3"], 500, SANS, "middle"))
-    st.append(txt(SX + 18, 280, f"By weekday (most on {busiest})", 12, C["ink2"]))
+        bx, bh = SX + 30 + k * 40, 90 * v / wmax
+        st.append(f'<rect class="grow" style="animation-delay:{.3 + k * .06:.2f}s" x="{bx}" y="{340 - bh:.1f}" width="24" height="{bh:.1f}" rx="4" fill="{wcol[k]}"/>'
+                  + txt(bx + 12, 360, "MTWTFSS"[k], 11.5, C["ink2"], 600, SANS, "middle"))
+    defs = (f'<defs><linearGradient id="area" x1="0" x2="1"><stop offset="0" stop-color="{C["blue"]}"/><stop offset="1" stop-color="{C["plum"]}"/></linearGradient>'
+            f'<linearGradient id="bars" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="{C["teal"]}"/><stop offset="1" stop-color="{C["blue"]}"/></linearGradient></defs>')
     body = "\n".join([
-        txt(40, 52, f"GitHub activity since {first:%B %Y}", 22, C["ink"], 700),
-        txt(40, 78, "Redrawn every night from the contribution calendar.", 13.5, C["ink2"]),
-        txt(X, T0 - 6, "Cumulative contributions", 12, C["ink2"], 600),
+        defs,
+        txt(40, 46, f'$ python scripts/render.py <tspan fill="{C["ink3"]}">--source {source}</tspan>', 13, C["teal"], 600, MONO),
+        txt(40, 80, f"GitHub activity since {first:%B %Y}", 23, C["ink"], 800),
+        txt(X, T0 - 8, "Cumulative contributions", 12, C["blue"], 700),
         f'<line x1="{X}" x2="{X + W}" y1="{T1}" y2="{T1}" stroke="{C["line"]}"/>',
-        f'<path d="{path(area + [(sx(n - 1), T1), (X, T1)], True)}" fill="{C["blue"]}" fill-opacity=".12"/>',
-        f'<path d="{path(area)}" fill="none" stroke="{C["blue"]}" stroke-width="2.2"/>',
-        txt(X, B0 - 4, f"Per day (max {vmax})", 12, C["ink2"], 600),
+        f'<path d="{path(area + [(sx(n - 1), T1), (X, T1)], True)}" fill="url(#area)" fill-opacity=".16"/>',
+        f'<path class="draw" pathLength="1" d="{path(area)}" fill="none" stroke="url(#area)" stroke-width="2.6"/>',
+        txt(X, B0 - 4, f"Per day (max {vmax})", 12, C["teal"], 700),
         f'<line x1="{X}" x2="{X + W}" y1="{B1}" y2="{B1}" stroke="{C["line"]}"/>',
         bars, months, *mk,
-        txt(X + W, sy(total) - 10, f"{total:,}", 14, C["ink"], 700, SANS, "end", halo),
+        txt(X + W, sy(total) - 10, f"{total:,}", 14, C["plum"], 800, SANS, "end", halo),
         *st,
+        txt(40, 384, f"rendered {dt.datetime.now(dt.UTC):%Y-%m-%d %H:%M} UTC by .github/workflows/profile.yml · no third-party stat widgets", 11.5, C["ink3"], 400, MONO),
     ])
-    return card(1200, 392, body, "GitHub activity",
-                f"{total} contributions since {first:%B %Y}, {active} active days, longest streak {longest} days, busiest weekday {busiest}.")
+    return card(1200, 400, body, "GitHub activity",
+                f"{total} contributions since {first:%B %Y}, {active} active days, longest streak {longest} days, busiest weekday {busiest}.", style)
+
+
+# ---------------------------------------------------------------- footer
+H0 = 'H<tspan font-size="16" dy="5">0</tspan><tspan dy="-5">'
+
+
+def footer() -> str:
+    cx, base, sd = 300, 172, 54
+    pdf = lambda z: math.exp(-z * z / 2)
+    curve = [(cx + z * sd, base - 108 * pdf(z)) for z in [i / 20 for i in range(-70, 71)]]
+    tail = [(cx + z * sd, base - 108 * pdf(z)) for z in [1.645 + i / 20 for i in range(48)]]
+    tail = [(cx + 1.645 * sd, base)] + tail + [(tail[-1][0], base)]
+    body_ = [(cx + z * sd, base - 108 * pdf(z)) for z in [i / 20 for i in range(-70, 34)]]
+    body_ = [(cx - 3.5 * sd, base)] + body_ + [(body_[-1][0], base)]
+    zx = cx + 3.1 * sd
+    style = """.tail{animation:tail 9s ease-in-out infinite}@keyframes tail{0%,8%{opacity:0}22%,100%{opacity:1}}
+.obs{animation:obs 9s ease-in-out infinite}@keyframes obs{0%,26%{opacity:0;transform:translateY(-10px)}36%,100%{opacity:1;transform:none}}
+.verdict{animation:verdict 9s ease-in-out infinite}@keyframes verdict{0%,40%{opacity:0}50%,100%{opacity:1}}"""
+    body = f'''
+<line x1="{cx - 3.6 * sd}" x2="{cx + 3.8 * sd}" y1="{base}" y2="{base}" stroke="{C['ink3']}"/>
+<path d="{path(body_, True)}" fill="{C['blue']}" fill-opacity=".14"/>
+<path d="{path(curve)}" fill="none" stroke="{C['blue']}" stroke-width="2.4"/>
+<path class="tail" d="{path(tail, True)}" fill="{C['coral']}" fill-opacity=".75"/>
+{txt(cx + 1.645 * sd + 22, base + 22, "α = 0.05", 13, C["coral"], 700, SANS, "middle")}
+<g class="obs"><line x1="{zx}" x2="{zx}" y1="{base - 76}" y2="{base}" stroke="{C['plum']}" stroke-width="2.6"/>
+<circle cx="{zx}" cy="{base - 76}" r="6" fill="{C['plum']}"/>{txt(zx, base - 88, "z = 3.1", 14, C["plum"], 800, SANS, "middle")}</g>
+{txt(640, 74, H0 + ": this is just another GitHub profile.</tspan>", 24, C["ink"], 800)}
+{txt(640, 104, f'test statistic <tspan fill="{C["plum"]}" font-weight="700">z = 3.1</tspan>  →  <tspan fill="{C["coral"]}" font-weight="700">p ≈ 0.001</tspan> (one-sided)', 14, C["ink2"], 400, MONO)}
+<g class="verdict">{txt(640, 148, "Reject " + H0 + ". Thanks for reading.</tspan>", 24, C["green"], 800)}
+{txt(640, 176, "(effect size not pre-registered; replication welcome)", 13, C["ink3"], 400, MONO)}</g>
+'''
+    return card(1200, 220, body, "Footer: a hypothesis test", "A normal curve with a shaded rejection region; the observed statistic "
+                "z = 3.1 falls inside it, so the null hypothesis that this is just another profile is rejected.", style, band=True,
+                blobs=[(1160, 200, 120, C["green"], .14), (80, 20, 110, C["amber"], .12)])
 
 
 # ---------------------------------------------------------------- main
@@ -397,8 +517,11 @@ def main() -> int:
     if "--live" not in sys.argv:
         print("static")
         write("hero.svg", hero())
+        write("whoami.svg", whoami())
+        write("divider.svg", divider())
         write("pipeline.svg", pipeline())
         write("churn.svg", churn_card())
+        write("footer.svg", footer())
     print("live")
     failures = 0
     try:

@@ -1,37 +1,54 @@
-<img src="assets/hero.svg" width="100%" alt="Senior Data Scientist: 8+ years of predictive modeling, data pipelines and LLM and RAG systems." />
+<p align="center">
+  <img src="assets/hero.svg" width="100%" alt="Senior Data Scientist: 8+ years of predictive modeling, data pipelines and LLM and RAG systems." />
+</p>
+
+<p align="center">
+  <a href="https://minion1227.github.io/customer-churn-retention-lab/"><img src="https://img.shields.io/badge/live-churn%20retention%20lab-e76f51?style=for-the-badge&labelColor=1f2328" alt="churn retention lab live demo" /></a>
+  <a href="https://minion1227.github.io/alphacast/"><img src="https://img.shields.io/badge/live-alphacast%20forecast%20dashboard-2f6db5?style=for-the-badge&labelColor=1f2328" alt="alphacast live dashboard" /></a>
+  <a href="https://minion1227.github.io/alphacast/#/track"><img src="https://img.shields.io/badge/ledger-frozen%20spec%2C%20scored%20nightly-2a9d8f?style=for-the-badge&labelColor=1f2328" alt="public forecast ledger" /></a>
+</p>
 
 I'm a data scientist with 8+ years of building predictive models, analytics systems and, more recently, generative AI applications. Most of my work sits between data engineering and modeling: getting large, messy structured and unstructured data into shape with Python, SQL, Spark and Databricks on AWS, then building models that still work once they leave the notebook.
 
 The last couple of years have been mostly LLM work: RAG pipelines for question answering, summarization and semantic search, built with LangChain, embeddings and vector search. A lot of that time goes into evaluation, prompt iteration and vector-search tuning, because that's where most of the gains in answer quality and latency come from.
 
-**Live:** [churn retention lab](https://minion1227.github.io/customer-churn-retention-lab/) · [alphacast dashboard](https://minion1227.github.io/alphacast/) · [forecast ledger](https://minion1227.github.io/alphacast/#/track)
+<img src="assets/divider.svg" width="100%" alt="" />
 
-### What I work on
+### About
 
-- **LLM and RAG applications.** Question answering, document summarization and semantic search with LangChain, OpenAI APIs, embeddings and vector databases.
-- **Predictive modeling.** Regression, classification and clustering with scikit-learn, XGBoost, PyTorch and TensorFlow, with most of the effort going into features.
-- **Data pipelines.** ETL/ELT on Spark, Databricks, Airflow, Snowflake and BigQuery, feeding both analytics and ML.
-- **Evaluation and deployment.** Cross-validation, A/B tests and LLM/retrieval evaluation; serving with FastAPI, Docker and Kubernetes, and monitoring what's in production.
+<img src="assets/whoami.svg" width="100%" alt="What I build: LLM and RAG applications, predictive machine learning, data pipelines, and evaluation plus MLOps." />
 
-### Selected projects
+<img src="assets/divider.svg" width="100%" alt="" />
 
-Two side projects I keep public. Each write-up covers the question, the method and the results, including the parts that didn't work.
+### Lab notebook
+
+Each project is written up as an experiment: one question, a method fixed in advance, and the result, including what did not work.
 
 <a href="https://minion1227.github.io/customer-churn-retention-lab/">
-  <img src="assets/churn.svg" width="100%" alt="customer-churn-retention-lab: a model-ranked call list finds about twice the churners of the current rule." />
+  <img src="assets/churn.svg" width="100%" alt="EXP-01 customer-churn-retention-lab: a model-ranked call list finds about twice the churners of the current rule." />
 </a>
 
 <a href="https://minion1227.github.io/alphacast/">
-  <img src="assets/generated/alphacast.svg" width="100%" alt="alphacast: live forecast card, refreshed nightly from the dashboard's published data." />
+  <img src="assets/generated/alphacast.svg" width="100%" alt="EXP-02 alphacast: live forecast card, refreshed nightly from the dashboard's published data." />
 </a>
 
-### How a project usually goes
+<img src="assets/divider.svg" width="100%" alt="" />
 
-<img src="assets/pipeline.svg" width="100%" alt="Six stages: sources, ingest, transform, model, evaluate, serve, with the tools used at each." />
+### How I work
 
-Between each step there's a check: schema, point-in-time joins, leakage, whether the model beats the baseline, and a release gate. If a batch fails one, the run stops there instead of reaching a dashboard.
+<img src="assets/pipeline.svg" width="100%" alt="Six stages: sources, ingest, transform, model, evaluate, serve, with a quality gate between each stage." />
 
-### Tools
+<img src="assets/divider.svg" width="100%" alt="" />
+
+### Live from the pipeline
+
+<img src="assets/generated/activity.svg" width="100%" alt="Cumulative GitHub contributions with daily counts, project milestones and weekday totals, re-rendered nightly." />
+
+<sub>The alphacast and activity cards are re-drawn every night by <a href=".github/workflows/profile.yml">a GitHub Action</a> running <a href="scripts/render.py">one standard-library Python script</a>: no third-party stats widgets.</sub>
+
+<img src="assets/divider.svg" width="100%" alt="" />
+
+### Toolchain
 
 | | |
 |:--|:--|
@@ -45,15 +62,17 @@ Between each step there's a check: schema, point-in-time joins, leakage, whether
 | **Databases** | ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?style=flat-square&logo=postgresql&logoColor=white) ![MySQL](https://img.shields.io/badge/MySQL-4479A1?style=flat-square&logo=mysql&logoColor=white) ![MongoDB](https://img.shields.io/badge/MongoDB-47A248?style=flat-square&logo=mongodb&logoColor=white) ![Redis](https://img.shields.io/badge/Redis-DC382D?style=flat-square&logo=redis&logoColor=white) |
 | **Visualization & BI** | ![Tableau](https://img.shields.io/badge/Tableau-E97627?style=flat-square) ![Power BI](https://img.shields.io/badge/Power%20BI-F2C811?style=flat-square) ![Plotly](https://img.shields.io/badge/Plotly-3F4F75?style=flat-square&logo=plotly&logoColor=white) ![Matplotlib](https://img.shields.io/badge/Matplotlib-11557C?style=flat-square) ![Seaborn](https://img.shields.io/badge/Seaborn-4C72B0?style=flat-square) ![Streamlit](https://img.shields.io/badge/Streamlit-FF4B4B?style=flat-square&logo=streamlit&logoColor=white) ![SVG](https://img.shields.io/badge/hand--built%20SVG%20%2F%20JS-FFB13B?style=flat-square&logo=svg&logoColor=black) |
 
-### Activity
+<img src="assets/divider.svg" width="100%" alt="" />
 
-<img src="assets/generated/activity.svg" width="100%" alt="Cumulative GitHub contributions with daily counts and weekday totals, redrawn nightly." />
+### Lab rules
 
-<sub>The activity and alphacast cards are redrawn every night by <a href=".github/workflows/profile.yml">a GitHub Action</a> running <a href="scripts/render.py">a small standard-library Python script</a>.</sub>
+1. **Split by time, never at random.** Every score here comes from walk-forward folds that only see the past.
+2. **Beat a baseline that tries.** Models are compared against tuned rules and adaptive random walks, not straw men.
+3. **Report the interval.** A skill score without a confidence interval is a rumour; overlapping zero means "not shown".
+4. **Publish the misses.** Results that failed stay in the write-up, next to the ones that worked.
+5. **Freeze the spec, then keep score.** Forecasts are logged before the outcome and scored by an append-only ledger.
+6. **Pipelines over notebooks.** If it can't run unattended at 03:00 with its checks passing, it isn't finished.
 
-### A few habits
-
-- If the data has a time axis, I split by time, not at random.
-- Baselines get tuned too. Beating a weak one doesn't tell you much.
-- I report intervals, and results that didn't pan out stay in the write-up.
-- A pipeline isn't done until it can run unattended with its checks passing.
+<p align="center">
+  <img src="assets/footer.svg" width="100%" alt="A hypothesis test: z = 3.1 lands in the rejection region, so the null hypothesis that this is just another GitHub profile is rejected." />
+</p>

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 30" width="1200" height="30" role="img" aria-label="divider">
+<defs><linearGradient id="l" x1="0" x2="1"><stop offset="0" stop-color="#d0d7de" stop-opacity="0"/><stop offset="1" stop-color="#d0d7de"/></linearGradient>
+<linearGradient id="r" x1="0" x2="1"><stop offset="0" stop-color="#d0d7de"/><stop offset="1" stop-color="#d0d7de" stop-opacity="0"/></linearGradient></defs>
+<style>.s{animation:s 3.5s ease-in-out infinite}@keyframes s{0%,100%{opacity:1}50%{opacity:.45}}@media (prefers-reduced-motion: reduce){*{animation:none!important}}</style>
+<rect x="80" y="14" width="426" height="2" fill="url(#l)"/><rect x="694" y="14" width="426" height="2" fill="url(#r)"/><rect class="s" style="animation-delay:0.00s" x="518" y="12" width="28" height="6" rx="3" fill="#2f6db5"/><rect class="s" style="animation-delay:0.35s" x="552" y="12" width="28" height="6" rx="3" fill="#2a9d8f"/><rect class="s" style="animation-delay:0.70s" x="586" y="12" width="28" height="6" rx="3" fill="#e9a23b"/><rect class="s" style="animation-delay:1.05s" x="620" y="12" width="28" height="6" rx="3" fill="#e76f51"/><rect class="s" style="animation-delay:1.40s" x="654" y="12" width="28" height="6" rx="3" fill="#7a5ba6"/>
+</svg>

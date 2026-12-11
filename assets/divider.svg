@@ -1,8 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 36" width="1200" height="36" role="img" aria-label="divider">
-<defs><linearGradient id="l" x1="0" x2="1"><stop offset="0" stop-color="#b8924a" stop-opacity="0"/><stop offset=".5" stop-color="#b8924a" stop-opacity=".9"/><stop offset="1" stop-color="#b8924a" stop-opacity="0"/></linearGradient>
-<radialGradient id="gl"><stop offset="0" stop-color="#fff3cf"/><stop offset="1" stop-color="#fff3cf" stop-opacity="0"/></radialGradient></defs>
-<line x1="60" x2="572" y1="18" y2="18" stroke="url(#l)"/><line x1="628" x2="1140" y1="18" y2="18" stroke="url(#l)"/>
-<path d="M600,12L606,18L600,24L594,18Z" fill="#b8924a" stroke="none" /><path d="M582,15L585,18L582,21L579,18Z" fill="none" stroke="#b8924a" /><path d="M618,15L621,18L618,21L615,18Z" fill="none" stroke="#b8924a" />
-<circle cy="18" r="9" fill="url(#gl)"><animate attributeName="cx" values="60;572;572" keyTimes="0;.45;1" dur="9s" repeatCount="indefinite"/></circle>
-<circle cy="18" r="9" fill="url(#gl)"><animate attributeName="cx" values="1140;628;628" keyTimes="0;.45;1" dur="9s" repeatCount="indefinite"/></circle>
-</svg>

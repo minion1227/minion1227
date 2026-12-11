@@ -3,9 +3,9 @@
 </p>
 
 <p align="center">
-  <a href="https://minion1227.github.io/customer-churn-retention-lab/"><img src="https://img.shields.io/badge/live-churn%20retention%20lab-ff7aa8?style=for-the-badge&labelColor=111111" alt="churn retention lab live demo" /></a>
-  <a href="https://minion1227.github.io/alphacast/"><img src="https://img.shields.io/badge/live-alphacast%20forecast%20dashboard-3dd6f5?style=for-the-badge&labelColor=111111" alt="alphacast live dashboard" /></a>
-  <a href="https://minion1227.github.io/alphacast/#/track"><img src="https://img.shields.io/badge/ledger-frozen%20spec%2C%20scored%20nightly-ffd23f?style=for-the-badge&labelColor=111111" alt="public forecast ledger" /></a>
+  <a href="https://minion1227.github.io/customer-churn-retention-lab/"><img src="https://img.shields.io/badge/live-churn%20retention%20lab-2445c8?style=for-the-badge&labelColor=16181d" alt="churn retention lab live demo" /></a>
+  <a href="https://minion1227.github.io/alphacast/"><img src="https://img.shields.io/badge/live-alphacast%20forecast%20dashboard-2445c8?style=for-the-badge&labelColor=16181d" alt="alphacast live dashboard" /></a>
+  <a href="https://minion1227.github.io/alphacast/#/track"><img src="https://img.shields.io/badge/ledger-frozen%20spec%2C%20scored%20nightly-4b5060?style=for-the-badge&labelColor=16181d" alt="public forecast ledger" /></a>
 </p>
 
 <img src="assets/divider.svg" width="100%" alt="" />

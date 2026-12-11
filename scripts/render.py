@@ -49,7 +49,14 @@ def txt(x, y, s, size=16, fill=C["ink"], weight=400, font=SANS, anchor="start", 
             f'fill="{fill}" text-anchor="{anchor}" {extra}>{s}</text>')
 
 
-def card(w: int, h: int, body: str, title: str, desc: str, style: str = "", band: bool = False, blobs=()) -> str:
+# soft three-colour backgrounds, one blend per card
+BG = {"hero": ("#cae0f9", "#ddcff4", "#fbd7c4"), "whoami": ("#e2d5f7", "#caeae4", "#fbe4bc"),
+      "pipeline": ("#caeae2", "#d5e0f7", "#f7d5db"), "churn": ("#fbd5c6", "#fbe8c2", "#e8d7f7"),
+      "alphacast": ("#cae0f9", "#caeae4", "#e0d5f7"), "activity": ("#d5e0f7", "#e4d5f7", "#caeae2"),
+      "footer": ("#cdead7", "#d5e0f7", "#fbd5c6")}
+
+
+def card(w: int, h: int, body: str, title: str, desc: str, style: str = "", band: bool = False, blobs=(), bg="hero") -> str:
     """A white box with GitHub's border colour, optional soft colour glows, and (for the hero) a five-colour strip on top."""
     strip = ""
     if band:
@@ -59,9 +66,10 @@ def card(w: int, h: int, body: str, title: str, desc: str, style: str = "", band
     return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="{w}" height="{h}" role="img" aria-labelledby="t d">
 <title id="t">{esc(title)}</title><desc id="d">{esc(desc)}</desc>
 <defs><clipPath id="card"><rect x="1" y="1" width="{w - 2}" height="{h - 2}" rx="12"/></clipPath>
-<filter id="blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="46"/></filter></defs>
+<filter id="blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="46"/></filter>
+<linearGradient id="bgg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="{BG[bg][0]}"/><stop offset=".5" stop-color="{BG[bg][1]}"/><stop offset="1" stop-color="{BG[bg][2]}"/></linearGradient></defs>
 <style>{style}{REDUCED}</style>
-<g clip-path="url(#card)"><rect width="{w}" height="{h}" fill="{C['bg']}"/>{glow}{strip}
+<g clip-path="url(#card)"><rect width="{w}" height="{h}" fill="url(#bgg)"/>{glow}{strip}
 {body}
 </g>
 <rect x="1" y="1" width="{w - 2}" height="{h - 2}" rx="12" fill="none" stroke="{C['line']}" stroke-width="1.5"/>
@@ -78,7 +86,8 @@ def pill(x, y, s, col, h=28, size=13.5) -> tuple[str, float]:
 
 def headed_box(x, y, w, h, head_h, col, rx=10) -> str:
     """A tinted box whose top is a solid colour header."""
-    return (f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{rx}" fill="{col}" fill-opacity=".08"/>'
+    return (f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{rx}" fill="#ffffff" fill-opacity=".85"/>'
+            f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{rx}" fill="{col}" fill-opacity=".08"/>'
             f'<rect x="{x}" y="{y}" width="{w}" height="{head_h}" rx="{rx}" fill="{col}"/>'
             f'<rect x="{x}" y="{y + head_h - rx}" width="{w}" height="{rx}" fill="{col}"/>')
 
@@ -144,7 +153,7 @@ def hero() -> str:
     return card(1200, 340, "\n".join(parts), "Senior Data Scientist",
                 "Senior Data Scientist: 8+ years of predictive modeling, data pipelines and LLM and RAG systems. "
                 "A small forecast plot with 80% and 95% intervals and the actual values landing inside them.",
-                band=True, blobs=[(1090, 60, 150, C["plum"], .22), (900, 330, 140, C["teal"], .2), (560, 20, 110, C["amber"], .16)])
+                band=True, blobs=[(1090, 60, 150, C["plum"], .22), (900, 330, 140, C["teal"], .2), (560, 20, 110, C["amber"], .16)], bg="hero")
 
 
 # ---------------------------------------------------------------- what I build
@@ -172,14 +181,14 @@ def whoami() -> str:
             g.append(f'<circle cx="{x + 26}" cy="{yy - 5}" r="4.5" fill="{col}"/>' + txt(x + 40, yy, esc(row), 15, C["ink"], 500))
         g.append("</g>")
         parts.append("".join(g))
-    parts.append(f'<rect x="40" y="378" width="1120" height="42" rx="10" fill="{C["soft"]}"/>'
+    parts.append('<rect x="40" y="378" width="1120" height="42" rx="10" fill="#ffffff" fill-opacity=".75"/>'
                  + txt(60, 404, f'<tspan fill="{C["coral"]}" font-weight="700">principle</tspan> = "if it isn\'t out-of-sample, it didn\'t happen"'
                                 f'     <tspan fill="{C["teal"]}" font-weight="700">reports</tspan> = "intervals, not point estimates, and the misses too"',
                        13.5, C["ink2"], 500, MONO))
     return card(1200, 450, "\n".join(parts), "What I build: four focus areas",
                 "LLM and RAG applications; predictive machine learning; data pipelines; evaluation and MLOps. "
                 "Principle: if it isn't out-of-sample, it didn't happen.", style,
-                blobs=[(1150, 0, 120, C["amber"], .14), (40, 450, 120, C["blue"], .12)])
+                blobs=[(1150, 0, 120, C["amber"], .14), (40, 450, 120, C["blue"], .12)], bg="whoami")
 
 
 # ---------------------------------------------------------------- divider
@@ -241,11 +250,11 @@ def pipeline() -> str:
     parts.append(f'<path d="{lane_d}" stroke="{C["line"]}" stroke-width="2"/>{packets}')
     return card(1200, 440, "\n".join(parts), "How a project usually goes",
                 "Six stages from sources to serving, with the tools used at each, and a quality gate between stages: "
-                "schema check, point-in-time joins, leakage audit, beating the baseline, and a release gate.", style)
+                "schema check, point-in-time joins, leakage audit, beating the baseline, and a release gate.", style, bg="pipeline")
 
 
 # ---------------------------------------------------------------- project cards
-def project_card(tag, repo, col, question, method, results, right, live=None, h=372, link="", blob=None) -> str:
+def project_card(tag, repo, col, question, method, results, right, live=None, h=372, link="", blob=None, bg="churn") -> str:
     style = """.ping{transform-box:fill-box;transform-origin:center;animation:ping 2s ease-out infinite}
 @keyframes ping{from{transform:scale(1);opacity:.7}to{transform:scale(2.6);opacity:0}}
 .grow{transform-box:fill-box;transform-origin:0 50%;animation:grow 1.2s cubic-bezier(.2,.8,.2,1) both}@keyframes grow{from{transform:scaleX(0)}}"""
@@ -271,12 +280,13 @@ def project_card(tag, repo, col, question, method, results, right, live=None, h=
         parts.append(txt(40, h - 24, esc(link), 13, col, 600, MONO))
     parts.append(right)
     return card(1200, h, "\n".join(parts), f"{tag} {repo}", " ".join(question) + " " + " ".join(r[2] for r in results), style,
-                blobs=[(1180, 10, 130, blob or col, .14)])
+                blobs=[(1180, 10, 130, blob or col, .14)], bg=bg)
 
 
 def panel(x, y, w, h, title, col=None) -> str:
     col = col or C["blue"]
-    return (f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="10" fill="{col}" fill-opacity=".07" stroke="{col}" stroke-opacity=".25"/>'
+    return (f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="10" fill="#ffffff" fill-opacity=".8"/>'
+            f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="10" fill="{col}" fill-opacity=".07" stroke="{col}" stroke-opacity=".3"/>'
             + txt(x + 18, y + 28, esc(title), 13.5, col, 700))
 
 
@@ -359,7 +369,7 @@ def alphacast_card(D: dict) -> str:
         ["Can on-chain pool data forecast a Bittensor subnet", "token better than a random walk?"],
         ["Eight models, walk-forward evaluation, CRPS against adaptive random walks.", ledger],
         results, "".join(right), live="live, updated nightly", h=380,
-        link="minion1227.github.io/alphacast" + cov, blob=C["teal"])
+        link="minion1227.github.io/alphacast" + cov, blob=C["teal"], bg="alphacast")
 
 
 # ---------------------------------------------------------------- activity
@@ -447,9 +457,9 @@ def activity(contrib: tuple[list[tuple[dt.date, int]], str], marks: list[tuple[d
     st = []
     for k, (lab, val, col) in enumerate(stats):
         tx, ty = SX + (k % 2) * 166, 30 + (k // 2) * 84
-        st.append(f'<rect x="{tx}" y="{ty}" width="158" height="74" rx="10" fill="{col}" fill-opacity=".1" stroke="{col}" stroke-opacity=".3"/>'
+        st.append(f'<rect x="{tx}" y="{ty}" width="158" height="74" rx="10" fill="#ffffff" fill-opacity=".8"/><rect x="{tx}" y="{ty}" width="158" height="74" rx="10" fill="{col}" fill-opacity=".1" stroke="{col}" stroke-opacity=".35"/>'
                   + txt(tx + 14, ty + 26, esc(lab), 12.5, col, 700) + txt(tx + 14, ty + 56, esc(val), 22, C["ink"], 800))
-    st.append(f'<rect x="{SX}" y="204" width="324" height="166" rx="10" fill="{C["plum"]}" fill-opacity=".07" stroke="{C["plum"]}" stroke-opacity=".25"/>'
+    st.append(f'<rect x="{SX}" y="204" width="324" height="166" rx="10" fill="#ffffff" fill-opacity=".8"/><rect x="{SX}" y="204" width="324" height="166" rx="10" fill="{C["plum"]}" fill-opacity=".07" stroke="{C["plum"]}" stroke-opacity=".3"/>'
               + txt(SX + 14, 230, f"By weekday · busiest {busiest}", 12.5, C["plum"], 700))
     wmax = max(wd) or 1
     wcol = [C["blue"], C["teal"], C["green"], C["amber"], C["coral"], C["plum"], C["blue"]]
@@ -475,7 +485,7 @@ def activity(contrib: tuple[list[tuple[dt.date, int]], str], marks: list[tuple[d
         txt(40, 384, f"rendered {dt.datetime.now(dt.UTC):%Y-%m-%d %H:%M} UTC by .github/workflows/profile.yml · no third-party stat widgets", 11.5, C["ink3"], 400, MONO),
     ])
     return card(1200, 400, body, "GitHub activity",
-                f"{total} contributions since {first:%B %Y}, {active} active days, longest streak {longest} days, busiest weekday {busiest}.", style)
+                f"{total} contributions since {first:%B %Y}, {active} active days, longest streak {longest} days, busiest weekday {busiest}.", style, bg="activity")
 
 
 # ---------------------------------------------------------------- footer
@@ -509,7 +519,7 @@ def footer() -> str:
 '''
     return card(1200, 220, body, "Footer: a hypothesis test", "A normal curve with a shaded rejection region; the observed statistic "
                 "z = 3.1 falls inside it, so the null hypothesis that this is just another profile is rejected.", style, band=True,
-                blobs=[(1160, 200, 120, C["green"], .14), (80, 20, 110, C["amber"], .12)])
+                blobs=[(1160, 200, 120, C["green"], .14), (80, 20, 110, C["amber"], .12)], bg="footer")
 
 
 # ---------------------------------------------------------------- main

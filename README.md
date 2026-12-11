@@ -10,8 +10,6 @@
 
 I'm a data scientist with 8+ years of building predictive models, analytics systems and, more recently, generative AI applications. Most of my work sits between data engineering and modeling: getting large, messy structured and unstructured data into shape with Python, SQL, Spark and Databricks on AWS, then building models that still work once they leave the notebook.
 
-The last couple of years have been mostly LLM work: RAG pipelines for question answering, summarization and semantic search, built with LangChain, embeddings and vector search. A lot of that time goes into evaluation, prompt iteration and vector-search tuning, because that's where most of the gains in answer quality and latency come from.
-
 <img src="assets/divider.svg" width="100%" alt="" />
 
 ### About

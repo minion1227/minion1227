@@ -1,6 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 30" width="1200" height="30" role="img" aria-label="divider">
 <defs><linearGradient id="l" x1="0" x2="1"><stop offset="0" stop-color="#d0d7de" stop-opacity="0"/><stop offset="1" stop-color="#d0d7de"/></linearGradient>
-<linearGradient id="r" x1="0" x2="1"><stop offset="0" stop-color="#d0d7de"/><stop offset="1" stop-color="#d0d7de" stop-opacity="0"/></linearGradient></defs>
-<style>.s{animation:s 3.5s ease-in-out infinite}@keyframes s{0%,100%{opacity:1}50%{opacity:.45}}@media (prefers-reduced-motion: reduce){*{animation:none!important}}</style>
+<linearGradient id="r" x1="0" x2="1"><stop offset="0" stop-color="#d0d7de"/><stop offset="1" stop-color="#d0d7de" stop-opacity="0"/></linearGradient>
+<linearGradient id="tail" x1="0" x2="1"><stop offset="0" stop-color="#2f6db5" stop-opacity="0"/><stop offset="1" stop-color="#2f6db5"/>
+<animate attributeName="stop-color" values="#2f6db5;#2a9d8f;#e9a23b;#e76f51;#7a5ba6;#2f6db5" dur="7s" repeatCount="indefinite"/></linearGradient></defs>
+<style>.s{animation:s 3.5s ease-in-out infinite}@keyframes s{0%,100%{opacity:1}50%{opacity:.45}}
+.comet{animation:comet 7s cubic-bezier(.5,0,.5,1) infinite}@keyframes comet{from{transform:translateX(60px)}to{transform:translateX(1180px)}}@media (prefers-reduced-motion: reduce){*{animation:none!important}}</style>
 <rect x="80" y="14" width="426" height="2" fill="url(#l)"/><rect x="694" y="14" width="426" height="2" fill="url(#r)"/><rect class="s" style="animation-delay:0.00s" x="518" y="12" width="28" height="6" rx="3" fill="#2f6db5"/><rect class="s" style="animation-delay:0.35s" x="552" y="12" width="28" height="6" rx="3" fill="#2a9d8f"/><rect class="s" style="animation-delay:0.70s" x="586" y="12" width="28" height="6" rx="3" fill="#e9a23b"/><rect class="s" style="animation-delay:1.05s" x="620" y="12" width="28" height="6" rx="3" fill="#e76f51"/><rect class="s" style="animation-delay:1.40s" x="654" y="12" width="28" height="6" rx="3" fill="#7a5ba6"/>
+<g class="comet"><rect x="-70" y="13.5" width="70" height="3" rx="1.5" fill="url(#tail)"/><circle cx="0" cy="15" r="4" fill="#2f6db5"><animate attributeName="fill" values="#2f6db5;#2a9d8f;#e9a23b;#e76f51;#7a5ba6;#2f6db5" dur="7s" repeatCount="indefinite"/></circle></g>
 </svg>

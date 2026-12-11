@@ -8,6 +8,10 @@
   <a href="https://minion1227.github.io/alphacast/#/track"><img src="https://img.shields.io/badge/ledger-frozen%20spec%2C%20scored%20nightly-2a9d8f?style=for-the-badge&labelColor=1f2328" alt="public forecast ledger" /></a>
 </p>
 
+<p align="center">
+  <img src="assets/currently.svg" width="100%" alt="Currently: building RAG pipelines, tuning retrieval quality against real evals, forecasting with intervals, shipping data pipelines that run unattended." />
+</p>
+
 I'm a data scientist with 8+ years of building predictive models, analytics systems and, more recently, generative AI applications. Most of my work sits between data engineering and modeling: getting large, messy structured and unstructured data into shape with Python, SQL, Spark and Databricks on AWS, then building models that still work once they leave the notebook.
 
 <img src="assets/divider.svg" width="100%" alt="" />

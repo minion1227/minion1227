@@ -11,6 +11,7 @@ A live source that cannot be reached leaves the previous image in place, so the 
 
 from __future__ import annotations
 
+import base64
 import datetime as dt
 import json
 import math
@@ -35,7 +36,23 @@ C = {"bg": "#ffffff", "soft": "#f6f8fa", "line": "#d0d7de", "ink": "#1f2328", "i
      "green": "#2f8a4f", "red": "#c9483b", "grey": "#b1b8c0"}
 BAND = [C["blue"], C["teal"], C["amber"], C["coral"], C["plum"]]
 MONO = "ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace"
-SANS = "-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans',Helvetica,Arial,sans-serif"
+SANS = "Jost,-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans',Helvetica,Arial,sans-serif"
+DISPLAY = "ProfileDisplay,Georgia,'Times New Roman',serif"
+
+
+def _fonts() -> str:
+    """Embed the subset fonts in every card: an SVG shown as an <img> cannot fetch fonts from anywhere else."""
+    faces = [("ProfileDisplay", "playfair-700.woff2", 700, "normal"), ("ProfileDisplay", "playfair-italic-600.woff2", 600, "italic"),
+             ("Jost", "jost-400.woff2", 400, "normal"), ("Jost", "jost-600.woff2", 600, "normal")]
+    css = []
+    for fam, f, wt, st in faces:
+        b64 = base64.b64encode((OUT / "fonts" / f).read_bytes()).decode()
+        css.append(f'@font-face{{font-family:{fam};src:url(data:font/woff2;base64,{b64}) format("woff2");font-weight:{wt};font-style:{st}}}')
+    css.append('text{font-variant-numeric:lining-nums;font-feature-settings:"lnum" 1}')  # Playfair defaults to old-style figures
+    return "".join(css)
+
+
+FONTS = _fonts()  # Playfair Display (renamed, subset) for headings, Jost for text; both SIL OFL, see assets/fonts/OFL.txt
 REDUCED = "@media (prefers-reduced-motion: reduce){*{animation:none!important}}"
 
 
@@ -68,7 +85,7 @@ def card(w: int, h: int, body: str, title: str, desc: str, style: str = "", band
 <defs><clipPath id="card"><rect x="1" y="1" width="{w - 2}" height="{h - 2}" rx="12"/></clipPath>
 <filter id="blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="46"/></filter>
 <linearGradient id="bgg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="{BG[bg][0]}"/><stop offset=".5" stop-color="{BG[bg][1]}"/><stop offset="1" stop-color="{BG[bg][2]}"/></linearGradient></defs>
-<style>{style}{REDUCED}</style>
+<style>{FONTS}{style}{REDUCED}</style>
 <g clip-path="url(#card)"><rect width="{w}" height="{h}" fill="url(#bgg)"/>{glow}{strip}
 {body}
 </g>
@@ -112,8 +129,8 @@ def get(url: str, data: bytes | None = None, headers: dict | None = None, timeou
 # ---------------------------------------------------------------- hero
 def hero() -> str:
     parts = [txt(52, 76, f'<tspan fill="{C["blue"]}">Data science</tspan>  ·  <tspan fill="{C["teal"]}">Machine learning</tspan>'
-                         f'  ·  <tspan fill="{C["plum"]}">AI/ML engineering</tspan>', 16.5, C["ink3"], 700),
-             txt(48, 150, "Senior Data Scientist", 66, C["ink"], 800, extra='letter-spacing="-1.5"')]
+                         f'  ·  <tspan fill="{C["plum"]}">AI/ML engineering</tspan>', 20, C["ink3"], 600, DISPLAY, extra='font-style="italic"'),
+             txt(48, 150, "Senior Data Scientist", 68, C["ink"], 700, DISPLAY, extra='letter-spacing="-.5"')]
     parts += [f'<rect x="{52 + k * 66}" y="170" width="58" height="6" rx="3" fill="{c}"/>' for k, c in enumerate(BAND)]
     parts += [txt(52, 214, "8+ years of predictive modeling, data pipelines and, more recently,", 19, C["ink2"]),
               txt(52, 240, "LLM and RAG systems that people rely on day to day.", 19, C["ink2"])]
@@ -167,7 +184,7 @@ FOCUS = [
 
 def whoami() -> str:
     style = """.rise{animation:rise .8s ease-out both}@keyframes rise{from{opacity:0;transform:translateY(8px)}}"""
-    parts = [txt(40, 64, "What I build", 32, C["ink"], 800, extra='letter-spacing="-.5"'),
+    parts = [txt(40, 66, "What I build", 38, C["ink"], 700, DISPLAY),
              txt(1160, 62, f'<tspan fill="{C["plum"]}">class</tspan> <tspan fill="{C["blue"]}" font-weight="700">SeniorDataScientist</tspan>'
                            f'(<tspan fill="{C["teal"]}">MLEngineer</tspan>, <tspan fill="{C["coral"]}">AIEngineer</tspan>):', 14, C["ink2"], 500, MONO, "end")]
     tw, gap, ty, th = 266, 22, 92, 262
@@ -175,7 +192,7 @@ def whoami() -> str:
         x = 40 + i * (tw + gap)
         g = [f'<g class="rise" style="animation-delay:{i * .1:.1f}s">', headed_box(x, ty, tw, th, 66, col),
              txt(x + 20, ty + 26, num, 13, "#ffffff", 700, MONO, extra='fill-opacity=".8"'),
-             txt(x + 20, ty + 52, esc(name), 21, "#ffffff", 800)]
+             txt(x + 20, ty + 53, esc(name), 24, "#ffffff", 700, DISPLAY)]
         for j, row in enumerate(rows):
             yy = ty + 106 + j * 38
             g.append(f'<circle cx="{x + 26}" cy="{yy - 5}" r="4.5" fill="{col}"/>' + txt(x + 40, yy, esc(row), 15, C["ink"], 500))
@@ -231,7 +248,7 @@ def pipeline() -> str:
         x = x0 + i * (cw + gap)
         parts.append(headed_box(x, top, cw, 306, 46, col)
                      + txt(x + 16, top + 30, f"{i + 1}", 15, "#ffffff", 400, SANS, extra='fill-opacity=".8"')
-                     + txt(x + 34, top + 30, name, 17, "#ffffff", 800))
+                     + txt(x + 34, top + 31, name, 19, "#ffffff", 700, DISPLAY))
         for j, (main, sub) in enumerate(rows):
             y = top + 84 + j * 62
             parts.append(f'<rect x="{x + 12}" y="{y - 20}" width="{cw - 24}" height="50" rx="8" fill="#ffffff"/>'
@@ -266,8 +283,8 @@ def project_card(tag, repo, col, question, method, results, right, live=None, h=
                      f'<circle class="ping" cx="{1164 - lw + 15:.1f}" cy="43" r="4" fill="{C["green"]}"/><circle cx="{1164 - lw + 15:.1f}" cy="43" r="4" fill="{C["green"]}"/>'
                      + txt(1164 - lw + 27, 47.5, esc(live), 12.5, C["green"], 700))
     for k, line in enumerate(question):
-        parts.append(txt(40, 94 + k * 30, esc(line), 23, C["ink"], 800))
-    y = 94 + len(question) * 30 + 6
+        parts.append(txt(40, 94 + k * 31, esc(line), 25, C["ink"], 700, DISPLAY))
+    y = 94 + len(question) * 31 + 6
     for line in method:
         parts.append(txt(40, y, esc(line), 14, C["ink2"]))
         y += 21
@@ -303,7 +320,7 @@ def churn_card() -> str:
                          + f'<rect class="grow" style="animation-delay:{.2 + g * .3 + k * .15:.2f}s" x="{X + 124}" y="{by + 2}" width="{bw:.1f}" height="17" rx="4" fill="{bc}"/>'
                          + txt(X + 132 + bw, by + 15.5, f"{v:g}", 13, C["ink"], 700))
         right.append(f'<rect x="{X + 400}" y="{gy + 14}" width="68" height="38" rx="8" fill="{C["plum"] if g else col}"/>'
-                     + txt(X + 434, gy + 40, f"{model / rule:.1f}×", 20, "#ffffff", 800, SANS, "middle"))
+                     + txt(X + 434, gy + 41, f"{model / rule:.1f}×", 22, "#ffffff", 700, DISPLAY, "middle"))
     right.append(txt(X + 18, Y + 238, "Churn = voluntary within 30 days (synthetic) / no renewal within 30 days (KKBox)", 11, C["ink2"]))
     return project_card(
         "EXP-01", "customer-churn-retention-lab", col,
@@ -458,7 +475,7 @@ def activity(contrib: tuple[list[tuple[dt.date, int]], str], marks: list[tuple[d
     for k, (lab, val, col) in enumerate(stats):
         tx, ty = SX + (k % 2) * 166, 30 + (k // 2) * 84
         st.append(f'<rect x="{tx}" y="{ty}" width="158" height="74" rx="10" fill="#ffffff" fill-opacity=".8"/><rect x="{tx}" y="{ty}" width="158" height="74" rx="10" fill="{col}" fill-opacity=".1" stroke="{col}" stroke-opacity=".35"/>'
-                  + txt(tx + 14, ty + 26, esc(lab), 12.5, col, 700) + txt(tx + 14, ty + 56, esc(val), 22, C["ink"], 800))
+                  + txt(tx + 14, ty + 26, esc(lab), 13, col, 600) + txt(tx + 14, ty + 58, esc(val), 25, C["ink"], 700, DISPLAY))
     st.append(f'<rect x="{SX}" y="204" width="324" height="166" rx="10" fill="#ffffff" fill-opacity=".8"/><rect x="{SX}" y="204" width="324" height="166" rx="10" fill="{C["plum"]}" fill-opacity=".07" stroke="{C["plum"]}" stroke-opacity=".3"/>'
               + txt(SX + 14, 230, f"By weekday · busiest {busiest}", 12.5, C["plum"], 700))
     wmax = max(wd) or 1
@@ -472,7 +489,7 @@ def activity(contrib: tuple[list[tuple[dt.date, int]], str], marks: list[tuple[d
     body = "\n".join([
         defs,
         txt(40, 46, f'$ python scripts/render.py <tspan fill="{C["ink3"]}">--source {source}</tspan>', 13, C["teal"], 600, MONO),
-        txt(40, 80, f"GitHub activity since {first:%B %Y}", 23, C["ink"], 800),
+        txt(40, 82, f'GitHub activity <tspan font-style="italic" font-weight="600" fill="{C["plum"]}">since {first:%B %Y}</tspan>', 28, C["ink"], 700, DISPLAY),
         txt(X, T0 - 8, "Cumulative contributions", 12, C["blue"], 700),
         f'<line x1="{X}" x2="{X + W}" y1="{T1}" y2="{T1}" stroke="{C["line"]}"/>',
         f'<path d="{path(area + [(sx(n - 1), T1), (X, T1)], True)}" fill="url(#area)" fill-opacity=".16"/>',
@@ -512,9 +529,9 @@ def footer() -> str:
 {txt(cx + 1.645 * sd + 22, base + 22, "α = 0.05", 13, C["coral"], 700, SANS, "middle")}
 <g class="obs"><line x1="{zx}" x2="{zx}" y1="{base - 76}" y2="{base}" stroke="{C['plum']}" stroke-width="2.6"/>
 <circle cx="{zx}" cy="{base - 76}" r="6" fill="{C['plum']}"/>{txt(zx, base - 88, "z = 3.1", 14, C["plum"], 800, SANS, "middle")}</g>
-{txt(640, 74, H0 + ": this is just another GitHub profile.</tspan>", 24, C["ink"], 800)}
+{txt(640, 74, H0 + ": this is just another GitHub profile.</tspan>", 27, C["ink"], 700, DISPLAY)}
 {txt(640, 104, f'test statistic <tspan fill="{C["plum"]}" font-weight="700">z = 3.1</tspan>  →  <tspan fill="{C["coral"]}" font-weight="700">p ≈ 0.001</tspan> (one-sided)', 14, C["ink2"], 400, MONO)}
-<g class="verdict">{txt(640, 148, "Reject " + H0 + ". Thanks for reading.</tspan>", 24, C["green"], 800)}
+<g class="verdict">{txt(640, 150, "Reject " + H0 + ". Thanks for reading.</tspan>", 28, C["green"], 600, DISPLAY, extra='font-style="italic"')}
 {txt(640, 176, "(effect size not pre-registered; replication welcome)", 13, C["ink3"], 400, MONO)}</g>
 '''
     return card(1200, 220, body, "Footer: a hypothesis test", "A normal curve with a shaded rejection region; the observed statistic "

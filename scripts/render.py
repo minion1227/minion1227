@@ -28,19 +28,20 @@ TOKEN = os.environ.get("GITHUB_TOKEN", "")
 ALPHACAST = "https://minion1227.github.io/alphacast/data.json"
 UA = {"User-Agent": "profile-render", "Accept": "application/json"}
 
-# palette: one editorial theme for every card. Warm paper, ink type, thin rules, a single cobalt accent.
-T = dict(paper="#f5f3ee", card="#ffffff", ink="#16181d", ink2="#4b5060", ink3="#8a8f9b", rule="#e4e0d7",
-         rule2="#cfc9bc", shade="#ddd7c9", accent="#2445c8", tint="#eef1fb", copper="#b4541a", green="#16803c",
-         red="#b42318", grey="#a3a6ad")
-# names the data cards were written against, mapped onto the theme
-C = dict(bg0=T["paper"], bg1=T["paper"], panel=T["card"], line=T["rule"], line2=T["rule2"], ink=T["ink"],
-         ink2=T["ink2"], ink3=T["ink3"], cyan=T["accent"], blue=T["accent"], indigo=T["accent"], violet=T["accent"],
-         amber=T["copper"], green=T["green"], red=T["red"], grey=T["grey"])
+# palette: ivory pages with champagne-gold hairlines; onyx "covers" (hero, footer) with gold type.
+X_ = dict(ivory="#faf7f0", card="#fffdf9", cream="#f4eee1", ink="#141316", ink2="#55515c", ink3="#8f8a93",
+          hair="#e3d6b6", hair2="#d2bf8f", gold="#b8924a", goldtext="#8a6a2e",
+          onyx0="#0a0a0b", onyx1="#171614", dink="#f4efe6", dink2="#bdb5a8", dink3="#857e74", champ="#dcc28b",
+          navy="#1f2a48", emerald="#2f6b55", wine="#8e3b46", stone="#bdb6a8")
+# names the data cards were written against, mapped onto the ivory page
+C = dict(bg0=X_["ivory"], bg1=X_["ivory"], panel=X_["card"], line=X_["hair"], line2=X_["hair2"], ink=X_["ink"],
+         ink2=X_["ink2"], ink3=X_["ink3"], cyan=X_["navy"], blue=X_["navy"], indigo=X_["navy"], violet=X_["navy"],
+         amber=X_["gold"], green=X_["emerald"], red=X_["wine"], grey=X_["stone"])
 MONO = "ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace"
 SANS = "-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif"
-HEAVY = "'Segoe UI Black','Arial Black',-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif"
+SERIF = "Didot,'Bodoni 72','Playfair Display','Cormorant Garamond',Georgia,'Times New Roman',serif"
 REDUCED = "@media (prefers-reduced-motion: reduce){*{animation:none!important}}"
-RISE = ".rise{animation:rise .9s cubic-bezier(.2,.7,.2,1) both}@keyframes rise{from{opacity:0;transform:translateY(8px)}}"
+FADE = ".rise{animation:rise 1.2s cubic-bezier(.2,.7,.2,1) both}@keyframes rise{from{opacity:0;transform:translateY(6px)}}"
 
 
 # ---------------------------------------------------------------- svg helpers
@@ -48,41 +49,71 @@ def esc(s) -> str:
     return escape(str(s), quote=True)
 
 
-def txt(x, y, s, size=16, fill=T["ink"], weight=400, font=SANS, anchor="start", extra="") -> str:
+def txt(x, y, s, size=16, fill=X_["ink"], weight=400, font=SANS, anchor="start", extra="") -> str:
     return (f'<text x="{x:.1f}" y="{y:.1f}" font-family="{font}" font-size="{size}" font-weight="{weight}" '
             f'fill="{fill}" text-anchor="{anchor}" {extra}>{s}</text>')
 
 
-def slab(w: int, h: int, body: str, title: str, desc: str, style: str = "") -> str:
-    """The card every image sits on: paper, a 2.5px ink outline, a heavy top rule and a soft offset shadow."""
-    cw, ch = w - 10, h - 10
+def caps(x, y, s, fill, size=11.5, anchor="start", spacing=3.2) -> str:
+    """Spaced small capitals: the label style used everywhere."""
+    return txt(x, y, esc(s.upper()), size, fill, 600, SANS, anchor, f'letter-spacing="{spacing}"')
+
+
+def diamond(cx, cy, r, fill, stroke="none", extra="") -> str:
+    return f'<path d="M{cx:g},{cy - r:g}L{cx + r:g},{cy:g}L{cx:g},{cy + r:g}L{cx - r:g},{cy:g}Z" fill="{fill}" stroke="{stroke}" {extra}/>'
+
+
+def flourish(x0, x1, y, col, opacity=1) -> str:
+    """A hairline with a diamond at its centre."""
+    m = (x0 + x1) / 2
+    return (f'<g opacity="{opacity}"><line x1="{x0}" x2="{m - 10}" y1="{y}" y2="{y}" stroke="{col}"/>'
+            f'<line x1="{m + 10}" x2="{x1}" y1="{y}" y2="{y}" stroke="{col}"/>{diamond(m, y, 4, col)}</g>')
+
+
+GOLD_DEFS = """<linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f1dfae"/><stop offset=".42" stop-color="#c9a35a"/><stop offset=".7" stop-color="#9c7a3c"/><stop offset="1" stop-color="#e2c78a"/></linearGradient>
+<linearGradient id="sheen" x1="0" x2="1" y1="0" y2="0"><stop offset=".3" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".75"/><stop offset=".7" stop-color="#fff" stop-opacity="0"/>
+<animateTransform attributeName="gradientTransform" type="translate" values="-1 0;1 0;1 0" keyTimes="0;.35;1" dur="8s" repeatCount="indefinite"/></linearGradient>"""
+
+
+def slab(w: int, h: int, body: str, title: str, desc: str, style: str = "", dark: bool = False, ornate: bool = True) -> str:
+    """The card: ivory (or onyx), a gold hairline edge, a soft shadow and, when ornate, an inner frame with diamond corners."""
+    cw, ch = w - 4, h - 10
+    if dark:
+        bg = f'<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="{X_["onyx0"]}"/><stop offset="1" stop-color="{X_["onyx1"]}"/></linearGradient>'
+        glow, gop, edge, inner, iop = "#c9a35a", ".12", "url(#gold)", X_["champ"], ".28"
+    else:
+        bg = f'<linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{X_["card"]}"/><stop offset="1" stop-color="{X_["ivory"]}"/></linearGradient>'
+        glow, gop, edge, inner, iop = "#ead7a6", ".5", X_["hair2"], X_["gold"], ".35"
+    frame_ = ""
+    if ornate:
+        i = 12
+        frame_ = (f'<rect x="{2 + i}" y="{2 + i}" width="{cw - 2 * i}" height="{ch - 2 * i}" rx="10" fill="none" stroke="{inner}" stroke-opacity="{iop}"/>'
+                  + "".join(diamond(cx, cy, 3.5, inner, extra=f'opacity="{float(iop) * 2:.2f}"')
+                            for cx in (2 + i, 2 + cw - i) for cy in (2 + i, 2 + ch - i)))
     return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="{w}" height="{h}" role="img" aria-labelledby="t d">
 <title id="t">{esc(title)}</title><desc id="d">{esc(desc)}</desc>
-<defs><clipPath id="card"><rect x="2" y="2" width="{cw}" height="{ch}" rx="16"/></clipPath></defs>
+<defs>{bg}{GOLD_DEFS}
+<radialGradient id="glow" gradientUnits="userSpaceOnUse" cx="{w * .88:.0f}" cy="0" r="{w * .6:.0f}"><stop offset="0" stop-color="{glow}" stop-opacity="{gop}"/><stop offset="1" stop-color="{glow}" stop-opacity="0"/></radialGradient>
+<filter id="soft" x="-5%" y="-5%" width="110%" height="125%"><feDropShadow dx="0" dy="4" stdDeviation="5" flood-color="#4a3c20" flood-opacity=".14"/></filter>
+<clipPath id="card"><rect x="2" y="2" width="{cw}" height="{ch}" rx="18"/></clipPath></defs>
 <style>{style}{REDUCED}</style>
-<rect x="8" y="8" width="{cw}" height="{ch}" rx="16" fill="{T['shade']}"/>
-<rect x="2" y="2" width="{cw}" height="{ch}" rx="16" fill="{T['paper']}"/>
-<g clip-path="url(#card)"><rect x="2" y="2" width="{cw}" height="7" fill="{T['ink']}"/>
+<rect x="2" y="2" width="{cw}" height="{ch}" rx="18" fill="{X_['onyx0'] if dark else X_['ivory']}" filter="url(#soft)"/>
+<rect x="2" y="2" width="{cw}" height="{ch}" rx="18" fill="url(#bg)"/>
+<g clip-path="url(#card)"><rect width="{w}" height="{h}" fill="url(#glow)"/>{frame_}
 {body}
 </g>
-<rect x="2" y="2" width="{cw}" height="{ch}" rx="16" fill="none" stroke="{T['ink']}" stroke-width="2.5"/>
+<rect x="2.6" y="2.6" width="{cw - 1.2}" height="{ch - 1.2}" rx="17.4" fill="none" stroke="{edge}" stroke-width="1.2"/>
 </svg>
 '''
 
 
 def frame(w: int, h: int, body: str, title: str, desc: str, style: str = "", **_) -> str:
-    """The data cards share the same card as everything else."""
-    return slab(w, h, body, title, desc, style)
+    """The data cards sit on the same ivory page, without the inner frame."""
+    return slab(w, h, body, title, desc, style, ornate=False)
 
 
-def box(x, y, w, h, fill=T["card"], stroke=T["rule2"], sw=1.5, rx=6, extra="") -> str:
-    return f'<rect x="{x:g}" y="{y:g}" width="{w:g}" height="{h:g}" rx="{rx}" fill="{fill}" stroke="{stroke}" stroke-width="{sw}" {extra}/>'
-
-
-def eyebrow(x, y, label) -> str:
-    """A small accent square and a spaced uppercase label above a heading."""
-    return (f'<rect x="{x}" y="{y - 9}" width="9" height="9" fill="{T["accent"]}"/>'
-            + txt(x + 19, y, esc(label), 12.5, T["ink3"], 700, MONO, extra='letter-spacing="2"'))
+def eyebrow(x, y, label, col) -> str:
+    return f'<line x1="{x}" x2="{x + 30}" y1="{y - 4}" y2="{y - 4}" stroke="{col}" stroke-width="1.2"/>' + caps(x + 42, y, label, col)
 
 
 def path(pts, close=False) -> str:
@@ -104,178 +135,179 @@ def get(url: str, data: bytes | None = None, headers: dict | None = None, timeou
 
 # ---------------------------------------------------------------- hero
 def hero() -> str:
-    style = RISE + """
-.type{animation:type 6s steps(40) infinite}@keyframes type{0%,45%{clip-path:inset(0 100% 0 0)}70%,100%{clip-path:inset(0 0 0 0)}}"""
+    D = X_
+    style = FADE + """
+.orbit{transform-origin:1012px 190px;animation:orbit 60s linear infinite}@keyframes orbit{to{transform:rotate(360deg)}}
+.breathe{animation:breathe 4s ease-in-out infinite}@keyframes breathe{0%,100%{opacity:.35}50%{opacity:1}}"""
     left = [
-        eyebrow(48, 66, "DATA SCIENCE · MACHINE LEARNING · GENERATIVE AI"),
+        eyebrow(64, 84, "Data science · Machine learning · Generative AI", D["champ"]),
         '<g class="rise" style="animation-delay:.1s">',
-        txt(44, 160, "Senior Data", 80, T["ink"], 900, HEAVY, extra='letter-spacing="-1.5"'),
-        txt(44, 246, f'Scientist<tspan fill="{T["accent"]}">.</tspan>', 80, T["ink"], 900, HEAVY, extra='letter-spacing="-1.5"'),
-        f'<rect x="48" y="272" width="72" height="6" fill="{T["accent"]}"/>',
+        txt(60, 180, "Senior Data", 90, D["dink"], 400, SERIF, extra='letter-spacing="-1"'),
+        txt(62, 272, "Scientist", 90, "url(#gold)", 400, SERIF, extra='font-style="italic" letter-spacing="-1"'),
+        txt(62, 272, "Scientist", 90, "url(#sheen)", 400, SERIF, extra='font-style="italic" letter-spacing="-1"'),
+        flourish(66, 246, 304, D["gold"]),
         "</g>",
-        '<g class="rise" style="animation-delay:.3s">',
-        txt(48, 316, "Machine Learning Engineer · AI/ML Engineer", 20, T["ink"], 700),
-        txt(48, 350, "8+ years building predictive models, analytics systems and", 16.5, T["ink2"]),
-        txt(48, 374, "generative AI: LLM + RAG systems for question answering and", 16.5, T["ink2"]),
-        txt(48, 398, "summarization, on Python, SQL, Spark, Databricks and AWS.", 16.5, T["ink2"]),
+        '<g class="rise" style="animation-delay:.35s">',
+        caps(66, 344, "Machine learning engineer  ·  AI/ML engineer", D["dink"], 12.5, spacing=3.4),
+        txt(66, 382, "8+ years building predictive models, analytics systems and", 16.5, D["dink2"]),
+        txt(66, 407, "generative AI: LLM + RAG systems for question answering and", 16.5, D["dink2"]),
+        txt(66, 432, "summarization, on Python, SQL, Spark, Databricks and AWS.", 16.5, D["dink2"]),
         "</g>",
-        '<g class="rise" style="animation-delay:.5s">',
+        '<g class="rise" style="animation-delay:.55s">',
     ]
-    cx = 48
-    for label in ("LLM + RAG", "PREDICTIVE ML", "DATA PIPELINES", "MLOPS"):
-        w = round(len(label) * 8.2 + 26)
-        left.append(box(cx, 420, w, 28, T["card"], T["ink"], 1.5, 4)
-                    + txt(cx + 13, 438.5, esc(label), 12, T["ink"], 700, MONO, extra='letter-spacing="1"'))
-        cx += w + 10
+    cx = 66
+    for label in ("LLM + RAG", "Predictive ML", "Data pipelines", "MLOps"):
+        w = round(len(label) * (10.5 * .66 + 2.6) + 34)
+        left.append(f'<rect x="{cx}" y="{456}" width="{w}" height="30" rx="15" fill="#ffffff" fill-opacity=".03" stroke="{D["gold"]}" stroke-opacity=".7"/>'
+                    + caps(cx + w / 2, 475.5, label, D["champ"], 10.5, "middle", 2.6))
+        cx += w + 12
     left.append("</g>")
 
-    # right: a retrieval-augmented answer, as the five steps a query passes through
-    X, Y, W = 664, 48, 484
-    right = ['<g class="rise" style="animation-delay:.2s">', box(X, Y, W, 246, T["card"], T["rule2"], 1.5, 8),
-             txt(X + 20, Y + 31, f'rag.answer(<tspan fill="{T["accent"]}">query</tspan>, k=5)', 13.5, T["ink"], 700, MONO),
-             txt(X + W - 20, Y + 31, "retrieval-augmented generation", 11.5, T["ink3"], 500, MONO, "end"),
-             f'<line x1="{X}" x2="{X + W}" y1="{Y + 48}" y2="{Y + 48}" stroke="{T["rule"]}" stroke-width="1.5"/>']
-    steps = [("QUERY", "user ask"), ("EMBED", "vectors"), ("SEARCH", "top-k docs"), ("LLM", "prompt"), ("ANSWER", "grounded")]
-    bw, gap, by = 76, 18, Y + 72
-    centres = []
-    for k, (name, sub) in enumerate(steps):
-        bx = X + 18 + k * (bw + gap)
+    # right: a retrieval-augmented answer, set inside two slow gold orbits
+    X, Y, W = 676, 64, 460
+    right = [(f'<g class="orbit"><circle cx="1012" cy="190" r="236" fill="none" stroke="{D["gold"]}" stroke-opacity=".14"/>'
+              f'<circle cx="1012" cy="-46" r="3" fill="{D["champ"]}" class="breathe"/></g>'
+              f'<circle cx="1012" cy="190" r="168" fill="none" stroke="{D["gold"]}" stroke-opacity=".1" stroke-dasharray="1 6"/>'),
+             '<g class="rise" style="animation-delay:.25s">',
+             f'<rect x="{X}" y="{Y}" width="{W}" height="258" rx="16" fill="#ffffff" fill-opacity=".035" stroke="{D["gold"]}" stroke-opacity=".4"/>',
+             caps(X + 26, Y + 36, "Retrieval-augmented generation", D["champ"], 10.5, spacing=3),
+             diamond(X + W - 30, Y + 32, 3.5, D["gold"]),
+             f'<line x1="{X + 26}" x2="{X + W - 26}" y1="{Y + 54}" y2="{Y + 54}" stroke="{D["gold"]}" stroke-opacity=".22"/>']
+    steps = [("Query", "user ask"), ("Embed", "vectors"), ("Search", "top-k docs"), ("LLM", "prompt"), ("Answer", "grounded")]
+    ny, step = Y + 112, (W - 112) / 4
+    xs = [X + 56 + k * step for k in range(5)]
+    right.append(f'<line x1="{xs[0]}" x2="{xs[-1]}" y1="{ny}" y2="{ny}" stroke="{D["gold"]}" stroke-opacity=".45"/>')
+    for k, ((name, sub), nx) in enumerate(zip(steps, xs)):
         last = k == len(steps) - 1
-        centres.append(bx + bw / 2)
-        right.append(box(bx, by, bw, 52, T["accent"] if last else T["card"], T["accent"] if last else T["ink"], 1.5, 4)
-                     + txt(bx + bw / 2, by + 31, name, 12, "#ffffff" if last else T["ink"], 800, MONO, "middle", 'letter-spacing=".5"')
-                     + txt(bx + bw / 2, by + 96, sub, 11, T["ink3"], 500, MONO, "middle"))
-        if not last:
-            ax = bx + bw + 6
-            right.append(f'<path d="M{ax},{by + 20}l6,6l-6,6" stroke="{T["ink2"]}" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>')
-    ty = by + 70
-    right.append(f'<line x1="{centres[0]}" x2="{centres[-1]}" y1="{ty}" y2="{ty}" stroke="{T["rule2"]}" stroke-width="1.5" stroke-dasharray="2 4"/>'
-                 + "".join(f'<circle cx="{c}" cy="{ty}" r="3" fill="{T["card"]}" stroke="{T["rule2"]}" stroke-width="1.5"/>' for c in centres)
-                 + f'<circle r="4.5" fill="{T["accent"]}"><animateMotion dur="6s" repeatCount="indefinite" keyPoints="0;1;1" keyTimes="0;.45;1" '
-                   f'calcMode="linear" path="M{centres[0]},{ty}H{centres[-1]}"/></circle>')
-    ay = Y + 186
-    right.append(box(X + 18, ay, W - 36, 42, T["tint"], "none", 0, 4) + f'<rect x="{X + 18}" y="{ay}" width="4" height="42" fill="{T["accent"]}"/>'
-                 + '<g class="type">' + txt(X + 36, ay + 26, 'answer grounded in 3 retrieved sources <tspan fill="%s">✓</tspan>' % T["green"], 13, T["ink"], 600, MONO) + "</g>")
+        right.append(f'<circle cx="{nx:.1f}" cy="{ny}" r="24" fill="{"url(#gold)" if last else D["onyx1"]}" stroke="{D["gold"]}" stroke-opacity="{1 if last else .65}" stroke-width="1.2"/>'
+                     + txt(nx, ny + 6, ["i", "ii", "iii", "iv", "v"][k], 17, D["onyx0"] if last else D["champ"], 400, SERIF, "middle", 'font-style="italic"')
+                     + caps(nx, ny + 52, name, D["dink"], 10, "middle", 2.4)
+                     + txt(nx, ny + 72, sub, 13, D["dink3"], 400, SERIF, "middle", 'font-style="italic"'))
+    right.append(f'<circle r="3.5" fill="#fff6dc"><animateMotion dur="6s" repeatCount="indefinite" keyPoints="0;1;1" keyTimes="0;.5;1" '
+                 f'calcMode="linear" path="M{xs[0] + 26},{ny}H{xs[-1] - 26}"/><animate attributeName="opacity" values="0;1;1;0;0" keyTimes="0;.05;.45;.5;1" dur="6s" repeatCount="indefinite"/></circle>')
+    right.append(f'<line x1="{X + 26}" x2="{X + W - 26}" y1="{Y + 206}" y2="{Y + 206}" stroke="{D["gold"]}" stroke-opacity=".22"/>'
+                 + txt(X + W / 2, Y + 238, f'<tspan fill="{D["gold"]}">“</tspan>Answer grounded in three retrieved sources.<tspan fill="{D["gold"]}">”</tspan>',
+                       17, D["dink"], 400, SERIF, "middle", 'font-style="italic"'))
     right.append("</g>")
-    stats = [("8+", "YEARS IN ML, ANALYTICS", "AND GENERATIVE AI"), ("RAG", "LLM Q&A, SEARCH", "AND SUMMARIZATION"),
-             ("E2E", "DATA → MODEL →", "API → MONITORING")]
-    right.append(f'<g class="rise" style="animation-delay:.45s"><line x1="{X}" x2="{X + W}" y1="328" y2="328" stroke="{T["ink"]}" stroke-width="2"/>')
+    stats = [("8+", "years in ML, analytics", "& generative AI"), ("RAG", "LLM Q&A, search", "& summarization"),
+             ("E2E", "data → model →", "API → monitoring")]
+    right.append(f'<g class="rise" style="animation-delay:.5s"><line x1="{X}" x2="{X + W}" y1="352" y2="352" stroke="{D["gold"]}" stroke-opacity=".3"/>')
     for k, (big, s1, s2) in enumerate(stats):
-        sx = X + k * 166
+        sx = X + 8 + k * 156
         if k:
-            right.append(f'<line x1="{sx - 14}" x2="{sx - 14}" y1="344" y2="444" stroke="{T["rule2"]}" stroke-width="1.5"/>')
-        right.append(txt(sx, 392, esc(big), 46, T["accent"] if k == 0 else T["ink"], 900, HEAVY, extra='letter-spacing="-1"')
-                     + txt(sx, 420, esc(s1), 10.5, T["ink2"], 700, MONO, extra='letter-spacing=".5"')
-                     + txt(sx, 436, esc(s2), 10.5, T["ink2"], 700, MONO, extra='letter-spacing=".5"'))
+            right.append(f'<line x1="{sx - 22}" x2="{sx - 22}" y1="374" y2="478" stroke="{D["gold"]}" stroke-opacity=".25"/>')
+        right.append(txt(sx, 428, esc(big), 56, "url(#gold)", 400, SERIF)
+                     + caps(sx, 456, s1, D["dink2"], 9.5, spacing=1.8) + caps(sx, 473, s2, D["dink2"], 9.5, spacing=1.8))
     right.append("</g>")
-    return slab(1200, 480, "\n".join(left + right), "Senior Data Scientist · Machine Learning · AI/ML Engineer",
+    return slab(1200, 520, "\n".join(left + right), "Senior Data Scientist · Machine Learning · AI/ML Engineer",
                 "Banner: Senior Data Scientist. 8+ years building predictive models, analytics systems and generative AI. "
-                "A query passes through the query, embed, search, LLM and answer steps of a RAG pipeline.", style)
+                "A query passes through the query, embed, search, LLM and answer steps of a RAG pipeline.", style, dark=True)
 
 
 # ---------------------------------------------------------------- whoami
 FOCUS = [
-    ("01", "LLM + RAG", ["LangChain · OpenAI APIs", "embeddings · vector search", "question answering", "document summarization"]),
-    ("02", "Predictive ML", ["regression · classification", "XGBoost · PyTorch · TF", "clustering · random forest", "feature engineering"]),
-    ("03", "Data pipelines", ["ETL / ELT · data cleaning", "Spark · Databricks · Airflow", "Snowflake · BigQuery", "SQL · Python · R"]),
-    ("04", "Eval + MLOps", ["LLM + retrieval evaluation", "CV · F1 · ROC-AUC · RMSE", "A/B · hypothesis testing", "FastAPI · Docker · K8s · AWS"]),
+    ("I.", "LLM + RAG", ["LangChain · OpenAI APIs", "embeddings · vector search", "question answering", "document summarization"]),
+    ("II.", "Predictive ML", ["regression · classification", "XGBoost · PyTorch · TF", "clustering · random forest", "feature engineering"]),
+    ("III.", "Data pipelines", ["ETL / ELT · data cleaning", "Spark · Databricks · Airflow", "Snowflake · BigQuery", "SQL · Python · R"]),
+    ("IV.", "Eval + MLOps", ["LLM + retrieval evaluation", "CV · F1 · ROC-AUC · RMSE", "A/B · hypothesis testing", "FastAPI · Docker · K8s · AWS"]),
 ]
 
 
 def whoami() -> str:
-    parts = [eyebrow(40, 60, "ABOUT · FOCUS AREAS"),
-             txt(38, 116, f'What I build<tspan fill="{T["accent"]}">.</tspan>', 42, T["ink"], 900, HEAVY, extra='letter-spacing="-1"'),
-             txt(1160, 112, f'class <tspan fill="{T["ink"]}" font-weight="700">SeniorDataScientist</tspan>(MLEngineer, AIEngineer)', 13.5, T["ink3"], 500, MONO, "end")]
-    tw, gap, ty, th = 266, 22, 142, 206
+    D = X_
+    parts = [eyebrow(56, 76, "About · Focus areas", D["goldtext"]),
+             txt(54, 136, f'What I <tspan font-style="italic" fill="{D["gold"]}">build</tspan>', 52, D["ink"], 400, SERIF, extra='letter-spacing="-.5"'),
+             txt(1144, 130, f'class <tspan fill="{D["ink"]}">SeniorDataScientist</tspan>(MLEngineer, AIEngineer)', 13, D["ink3"], 400, MONO, "end")]
+    tw, gap, ty, th = 260, 24, 166, 222
     for i, (num, name, rows) in enumerate(FOCUS):
-        x = 40 + i * (tw + gap)
-        g = [f'<g class="rise" style="animation-delay:{.1 + i * .1:.2f}s">', box(x, ty, tw, th, T["card"], T["rule2"], 1.5, 4),
-             f'<rect x="{x}" y="{ty}" width="{tw}" height="5" fill="{T["ink"]}"/>',
-             txt(x + 20, ty + 38, num, 13, T["accent"], 800, MONO, extra='letter-spacing="1"'),
-             txt(x + 20, ty + 68, esc(name), 22, T["ink"], 900, HEAVY),
-             f'<line x1="{x + 20}" x2="{x + tw - 20}" y1="{ty + 86}" y2="{ty + 86}" stroke="{T["rule"]}" stroke-width="1.5"/>']
+        x = 56 + i * (tw + gap)
+        g = [f'<g class="rise" style="animation-delay:{.1 + i * .12:.2f}s">',
+             f'<rect x="{x}" y="{ty}" width="{tw}" height="{th}" rx="14" fill="{D["card"]}" stroke="{D["hair"]}" filter="url(#soft)"/>',
+             txt(x + 26, ty + 52, num, 34, "url(#gold)", 400, SERIF, extra='font-style="italic"'),
+             txt(x + 26, ty + 90, esc(name), 26, D["ink"], 400, SERIF),
+             f'<line x1="{x + 26}" x2="{x + 66}" y1="{ty + 108}" y2="{ty + 108}" stroke="{D["gold"]}" stroke-width="1.2"/>']
         for j, row in enumerate(rows):
-            yy = ty + 114 + j * 26
-            g.append(f'<rect x="{x + 20}" y="{yy - 6}" width="8" height="2" fill="{T["accent"]}"/>' + txt(x + 36, yy, esc(row), 14.5, T["ink2"]))
+            yy = ty + 138 + j * 24
+            g.append(diamond(x + 29, yy - 4.5, 3, D["gold"]) + txt(x + 42, yy, esc(row), 14, D["ink2"]))
         g.append("</g>")
         parts.append("".join(g))
-    y = 374
-    parts.append(f'<line x1="40" x2="1160" y1="{y}" y2="{y}" stroke="{T["rule2"]}" stroke-width="1.5"/>'
-                 + txt(40, y + 32, f'<tspan fill="{T["accent"]}" font-weight="700">principle</tspan> = "if it isn\'t out-of-sample, it didn\'t happen"'
-                                   f'     <tspan fill="{T["accent"]}" font-weight="700">reports</tspan> = "intervals, not point estimates, and the misses too"',
-                       13, T["ink2"], 500, MONO))
-    return slab(1200, 440, "\n".join(parts), "What I build: four focus areas",
+    parts.append(flourish(296, 392, 430, D["gold"]) + flourish(808, 904, 430, D["gold"])
+                 + txt(600, 436, "If it isn’t out-of-sample, it didn’t happen.", 20, D["ink"], 400, SERIF, "middle", 'font-style="italic"'))
+    return slab(1200, 480, "\n".join(parts), "What I build: four focus areas",
                 "LLM and RAG applications; predictive machine learning; data pipelines; evaluation and MLOps. "
-                "Principle: if it isn't out-of-sample, it didn't happen.", RISE)
+                "Principle: if it isn't out-of-sample, it didn't happen.", FADE)
 
 
 # ---------------------------------------------------------------- divider
 def divider() -> str:
-    style = """.pk{animation:pk 7s cubic-bezier(.5,0,.5,1) infinite}@keyframes pk{from{transform:translateX(-80px)}to{transform:translateX(1280px)}}"""
-    ticks = "".join(f'<line x1="{x}" x2="{x}" y1="13" y2="{19 if x % 120 == 0 else 16}" stroke="{C["line2"]}"/>' for x in range(0, 1201, 24))
-    return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 28" width="1200" height="28" role="img" aria-label="divider">
-<defs><linearGradient id="l" x1="0" x2="1"><stop offset="0" stop-color="{C['line2']}" stop-opacity="0"/><stop offset=".5" stop-color="{C['ink3']}"/><stop offset="1" stop-color="{C['line2']}" stop-opacity="0"/></linearGradient>
-<linearGradient id="tr" x1="0" x2="1"><stop offset="0" stop-color="{C['cyan']}" stop-opacity="0"/><stop offset="1" stop-color="{C['cyan']}" stop-opacity=".9"/></linearGradient></defs>
-<style>{style}{REDUCED}</style>
-<line x1="0" x2="1200" y1="13" y2="13" stroke="url(#l)"/>{ticks}
-<g class="pk"><rect x="-70" y="12" width="70" height="2" fill="url(#tr)"/><circle cx="0" cy="13" r="3.2" fill="{C['cyan']}"/></g>
+    g = X_["gold"]
+    return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 36" width="1200" height="36" role="img" aria-label="divider">
+<defs><linearGradient id="l" x1="0" x2="1"><stop offset="0" stop-color="{g}" stop-opacity="0"/><stop offset=".5" stop-color="{g}" stop-opacity=".9"/><stop offset="1" stop-color="{g}" stop-opacity="0"/></linearGradient>
+<radialGradient id="gl"><stop offset="0" stop-color="#fff3cf"/><stop offset="1" stop-color="#fff3cf" stop-opacity="0"/></radialGradient></defs>
+<line x1="60" x2="572" y1="18" y2="18" stroke="url(#l)"/><line x1="628" x2="1140" y1="18" y2="18" stroke="url(#l)"/>
+{diamond(600, 18, 6, g)}{diamond(582, 18, 3, "none", g)}{diamond(618, 18, 3, "none", g)}
+<circle cy="18" r="9" fill="url(#gl)"><animate attributeName="cx" values="60;572;572" keyTimes="0;.45;1" dur="9s" repeatCount="indefinite"/></circle>
+<circle cy="18" r="9" fill="url(#gl)"><animate attributeName="cx" values="1140;628;628" keyTimes="0;.45;1" dur="9s" repeatCount="indefinite"/></circle>
 </svg>
 '''
 
 
 # ---------------------------------------------------------------- pipeline
 STAGES = [
-    ("01", "SOURCES", [("Product events", "usage · adoption logs"), ("REST APIs", "markets · FX · prices"),
+    ("01", "Sources", [("Product events", "usage · adoption logs"), ("REST APIs", "markets · FX · prices"),
                        ("Documents", "PDFs · policies · FAQs"), ("Chain RPC", "Substrate storage")]),
-    ("02", "INGEST", [("ETL / ELT", "retries · checksums"), ("Lakehouse", "Databricks · Parquet"),
+    ("02", "Ingest", [("ETL / ELT", "retries · checksums"), ("Lakehouse", "Databricks · Parquet"),
                       ("Warehouse", "Snowflake · BigQuery"), ("Scale-out", "Spark · PySpark")]),
-    ("03", "TRANSFORM", [("Point-in-time SQL", "no future joins"), ("Features", "engineered · versioned"),
+    ("03", "Transform", [("Point-in-time SQL", "no future joins"), ("Features", "engineered · versioned"),
                          ("Data contracts", "pandera · row identity"), ("Orchestration", "Airflow · Actions cron")]),
-    ("04", "MODEL", [("Gradient boosting", "XGBoost · LightGBM"), ("Deep learning", "PyTorch · TensorFlow"),
+    ("04", "Model", [("Gradient boosting", "XGBoost · LightGBM"), ("Deep learning", "PyTorch · TensorFlow"),
                      ("LLM + RAG", "LangChain · embeddings"), ("Statistics", "time series · GARCH")]),
-    ("05", "EVALUATE", [("Walk-forward / CV", "no look-ahead"), ("Model metrics", "F1 · ROC-AUC · CRPS"),
+    ("05", "Evaluate", [("Walk-forward / CV", "no look-ahead"), ("Model metrics", "F1 · ROC-AUC · CRPS"),
                         ("LLM + retrieval", "relevance · latency"), ("Experiments", "A/B · hypothesis tests")]),
-    ("06", "SERVE", [("APIs", "FastAPI · REST"), ("Dashboards", "Tableau · Power BI"),
+    ("06", "Serve", [("APIs", "FastAPI · REST"), ("Dashboards", "Tableau · Power BI"),
                      ("Deploy", "Docker · K8s · AWS"), ("Monitoring", "drift · ledger")]),
 ]
-GATES = ["schema check", "point-in-time", "leakage audit", "beats baseline?", "release gate"]
+GATES = ["schema check", "point-in-time", "leakage audit", "beats baseline", "release gate"]
 
 
 def pipeline() -> str:
-    W, H, cw, gap, x0, top = 1200, 580, 168, 27, 28, 128
-    style = RISE + """
-.flow{stroke-dasharray:4 5;animation:flow 1.2s linear infinite}@keyframes flow{to{stroke-dashoffset:-9}}
-.gate{animation:gate 7s ease-in-out infinite}@keyframes gate{0%,100%{fill:#ffffff}50%{fill:""" + T["accent"] + "}}"
-    parts = [eyebrow(36, 56, "HOW I WORK · PIPELINE.YML"),
-             txt(34, 100, f'From raw data to a decision<tspan fill="{T["accent"]}">.</tspan>', 32, T["ink"], 900, HEAVY, extra='letter-spacing="-.5"'),
-             txt(1160, 98, "how every project here is built", 13.5, T["ink3"], 500, MONO, "end")]
-    lane_y = 488
+    D = X_
+    W, H, cw, gap, x0, top = 1200, 616, 164, 25, 46, 158
+    style = FADE + """
+.flow{stroke-dasharray:2 5;animation:flow 1.4s linear infinite}@keyframes flow{to{stroke-dashoffset:-7}}
+.gate{transform-box:fill-box;transform-origin:center;animation:gate 7s ease-in-out infinite}@keyframes gate{0%,100%{transform:scale(1)}50%{transform:scale(1.35)}}"""
+    parts = [eyebrow(52, 74, "How I work · pipeline.yml", D["goldtext"]),
+             txt(50, 132, f'From raw data to a <tspan font-style="italic" fill="{D["gold"]}">decision</tspan>', 48, D["ink"], 400, SERIF, extra='letter-spacing="-.5"'),
+             txt(1148, 128, "how every project here is built", 13, D["ink3"], 400, MONO, "end")]
+    lane_y = 522
     for i, (num, name, rows) in enumerate(STAGES):
         x = x0 + i * (cw + gap)
-        g = [f'<g class="rise" style="animation-delay:{i * .1:.2f}s">', box(x, top, cw, 314, T["card"], T["rule2"], 1.5, 4),
-             f'<rect x="{x}" y="{top}" width="{cw}" height="5" fill="{T["ink"]}"/>',
-             txt(x + 14, top + 32, num, 12, T["accent"], 800, MONO), txt(x + 40, top + 32, name, 13, T["ink"], 800, MONO, extra='letter-spacing="1.5"'),
-             f'<line x1="{x + 12}" x2="{x + cw - 12}" y1="{top + 46}" y2="{top + 46}" stroke="{T["rule"]}" stroke-width="1.5"/>']
+        g = [f'<g class="rise" style="animation-delay:{i * .1:.2f}s">',
+             f'<rect x="{x}" y="{top}" width="{cw}" height="320" rx="14" fill="{D["card"]}" stroke="{D["hair"]}" filter="url(#soft)"/>',
+             txt(x + 18, top + 42, num, 28, "url(#gold)", 400, SERIF, extra='font-style="italic"'),
+             caps(x + 18, top + 64, name, D["ink"], 11.5, spacing=3),
+             f'<line x1="{x + 18}" x2="{x + cw - 18}" y1="{top + 80}" y2="{top + 80}" stroke="{D["hair"]}"/>']
         for j, (main, sub) in enumerate(rows):
-            y = top + 58 + j * 63
-            g.append(box(x + 10, y, cw - 20, 53, T["paper"], T["rule"], 1, 4) + f'<rect x="{x + 10}" y="{y}" width="3" height="53" fill="{T["accent"]}"/>')
-            g.append(txt(x + 22, y + 23, esc(main), 14, T["ink"], 700))
-            g.append(txt(x + 22, y + 41, esc(sub), 10.5, T["ink2"], 500, MONO))
+            y = top + 92 + j * 56
+            g.append(f'<rect x="{x + 10}" y="{y}" width="{cw - 20}" height="50" rx="9" fill="{D["cream"]}" fill-opacity=".7"/>')
+            g.append(txt(x + 20, y + 21, esc(main), 13.5, D["ink"], 600))
+            g.append(txt(x + 20, y + 38, esc(sub), 10, D["ink2"], 400, MONO))
         g.append("</g>")
         parts.append("".join(g))
         if i < len(STAGES) - 1:  # an arrow into the next stage, with its quality gate on the lane below
-            ax = x + cw + 5
-            parts.append(f'<path class="flow" d="M{ax},{top + 160}H{ax + gap - 12}" stroke="{T["ink2"]}" stroke-width="1.8" fill="none"/>'
-                         f'<path d="M{ax + gap - 14},{top + 155}l5,5l-5,5" stroke="{T["ink2"]}" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>')
+            ax = x + cw + 4
+            parts.append(f'<path class="flow" d="M{ax},{top + 160}H{ax + gap - 9}" stroke="{D["gold"]}" stroke-width="1.4" fill="none"/>'
+                         f'<path d="M{ax + gap - 12},{top + 156}l4,4l-4,4" stroke="{D["gold"]}" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>')
             gx = x + cw + gap / 2
-            parts.append(f'<line x1="{gx}" x2="{gx}" y1="{top + 314}" y2="{lane_y - 9}" stroke="{T["rule2"]}" stroke-dasharray="2 3"/>'
-                         f'<g transform="rotate(45 {gx} {lane_y})"><rect class="gate" style="animation-delay:{i * 1.2:.1f}s" x="{gx - 7}" y="{lane_y - 7}" width="14" height="14" fill="#ffffff" stroke="{T["ink"]}" stroke-width="2"/></g>'
-                         + txt(gx, lane_y + 30, esc(GATES[i]), 11.5, T["ink2"], 600, MONO, "middle"))
-    lane = f"M{x0},{lane_y}H{W - x0 - 8}"
-    packets = "".join(f'<circle r="3.5" fill="{T["accent"]}"><animateMotion dur="9s" begin="{k * 1.8}s" repeatCount="indefinite" path="{lane}"/></circle>'
+            parts.append(f'<line x1="{gx}" x2="{gx}" y1="{top + 324}" y2="{lane_y - 8}" stroke="{D["hair2"]}" stroke-dasharray="1 4"/>'
+                         + diamond(gx, lane_y, 7, "url(#gold)", extra=f'class="gate" style="animation-delay:{i * 1.2:.1f}s"')
+                         + caps(gx, lane_y + 28, GATES[i], D["ink2"], 9.5, "middle", 2))
+    lane = f"M{x0},{lane_y}H{W - x0 - 4}"
+    packets = "".join(f'<circle r="3" fill="{D["gold"]}"><animateMotion dur="10s" begin="{k * 2}s" repeatCount="indefinite" path="{lane}"/></circle>'
                       for k in range(5))
-    parts.append(f'<path d="{lane}" stroke="{T["ink"]}" stroke-width="1.5"/>{packets}')
-    parts.append(txt(36, 550, "Every arrow is guarded: a batch that fails its check stops the run instead of reaching a dashboard.", 12.5, T["ink3"], 500, MONO))
+    parts.append(f'<line x1="{x0}" x2="{W - x0 - 4}" y1="{lane_y}" y2="{lane_y}" stroke="{D["gold"]}" stroke-opacity=".6"/>{packets}')
+    parts.append(txt(600, 576, "Every arrow is guarded: a batch that fails its check stops the run instead of reaching a dashboard.",
+                     15, D["ink2"], 400, SERIF, "middle", 'font-style="italic"'))
     return slab(W, H, "\n".join(parts), "pipeline.yml: how every project is built",
                 "Six stages from sources to serving, each listing the tools used, with a quality gate between stages: "
                 "schema check, point-in-time joins, leakage audit, beating the baseline, and a release gate.", style)
@@ -289,16 +321,16 @@ def exp_card(tag, repo, question, method, results, right, live=None, h=372, link
 .grow{transform-box:fill-box;transform-origin:0 50%;animation:grow 1.3s cubic-bezier(.2,.8,.2,1) both}
 @keyframes grow{from{transform:scaleX(0)}}
 .pop{animation:pop .8s ease-out both}@keyframes pop{from{opacity:0}}"""
-    parts = [txt(36, 46, esc(tag), 13, C["amber"], 700, MONO, extra='letter-spacing="1"'),
-             txt(36 + len(tag) * 8.2 + 14, 46, esc(repo), 13, C["ink2"], 500, MONO)]
+    parts = [caps(36, 46, tag, X_["goldtext"], 11.5, spacing=3), f'<line x1="{36 + len(tag) * 10.6 + 10}" x2="{36 + len(tag) * 10.6 + 30}" y1="42" y2="42" stroke="{X_["gold"]}"/>',
+             txt(36 + len(tag) * 10.6 + 40, 46, esc(repo), 13, C["ink2"], 400, MONO)]
     if live:
         lw = len(live) * 7.1 + 40
         parts.append(f'<rect x="{1164 - lw}" y="28" width="{lw:.0f}" height="26" rx="13" fill="{C["green"]}" fill-opacity=".1" stroke="{C["green"]}" stroke-opacity=".5"/>'
                      f'<circle class="ping" cx="{1164 - lw + 15}" cy="41" r="4" fill="{C["green"]}"/><circle cx="{1164 - lw + 15}" cy="41" r="4" fill="{C["green"]}"/>'
                      + txt(1164 - lw + 27, 45.5, esc(live), 12, C["ink"], 600, MONO))
     for k, line in enumerate(question):
-        parts.append(txt(36, 86 + k * 28, esc(line), 21, C["ink"], 650))
-    y = 86 + len(question) * 28 + 8
+        parts.append(txt(36, 88 + k * 30, esc(line), 24, C["ink"], 400, SERIF))
+    y = 88 + len(question) * 30 + 6
     for line in method:
         parts.append(txt(36, y, esc(line), 12.5, C["ink3"], 400, MONO))
         y += 19
@@ -314,8 +346,8 @@ def exp_card(tag, repo, question, method, results, right, live=None, h=372, link
 
 
 def panel(x, y, w, h, title) -> str:
-    return (f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="12" fill="{C["panel"]}" fill-opacity=".85" stroke="{C["line2"]}"/>'
-            + txt(x + 16, y + 26, esc(title), 12, C["ink2"], 600, MONO))
+    return (f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="12" fill="{C["panel"]}" stroke="{C["line"]}" filter="url(#soft)"/>'
+            + txt(x + 16, y + 26, esc(title), 12, C["ink2"], 500, MONO))
 
 
 def churn_card() -> str:
@@ -330,7 +362,7 @@ def churn_card() -> str:
             right.append(txt(X + 16, by + 14, name, 12, C["ink2"], 400, MONO)
                          + f'<rect class="grow" style="animation-delay:{.2 + g * .3 + k * .15:.2f}s" x="{X + 128}" y="{by + 2}" width="{bw:.1f}" height="16" rx="4" fill="{col}"/>'
                          + txt(X + 136 + bw, by + 15, f"{v:g}", 13, C["ink"], 700, SANS))
-        right.append(txt(X + 468, gy + 40, f"{model / rule:.1f}×", 22, C["ink"], 800, SANS, "end", f'class="pop" style="animation-delay:{1 + g * .3}s"'))
+        right.append(txt(X + 468, gy + 42, f"{model / rule:.1f}×", 32, "url(#gold)", 400, SERIF, "end", f'class="pop" style="animation-delay:{1 + g * .3}s"'))
     right.append(txt(X + 16, Y + 240, "synthetic: voluntary churn ≤30d · KKBox: no renewal ≤30d", 11, C["ink3"], 400, MONO))
     return exp_card(
         "EXP-01", "customer-churn-retention-lab",
@@ -485,7 +517,7 @@ def activity(contrib: tuple[list[tuple[dt.date, int]], str], marks: list[tuple[d
     st = [panel(SX, 70, 324, 300, "summary(activity)")]
     for k, (lab, val) in enumerate(stats):
         yy = 122 + k * 42
-        st.append(txt(SX + 18, yy, esc(lab), 12, C["ink2"], 400, MONO) + txt(SX + 306, yy, esc(val), 18, C["ink"], 700, SANS, "end"))
+        st.append(txt(SX + 18, yy, esc(lab), 12, C["ink2"], 400, MONO) + txt(SX + 306, yy, esc(val), 22, C["ink"], 400, SERIF, "end"))
     wmax = max(wd) or 1
     for k, v in enumerate(wd):
         bx, bh = SX + 30 + k * 40, 56 * v / wmax
@@ -494,10 +526,10 @@ def activity(contrib: tuple[list[tuple[dt.date, int]], str], marks: list[tuple[d
     st.append(txt(SX + 18, 274, f"by weekday · busiest {busiest}", 11, C["ink3"], 400, MONO))
     body = "\n".join([
         txt(36, 46, f'$ python scripts/render.py <tspan fill="{C["ink3"]}">--source {source}</tspan>', 13, C["cyan"], 500, MONO),
-        txt(36, 74, f"GitHub activity since {first.strftime('%B %Y')}", 17, C["ink"], 600),
+        txt(36, 78, f'GitHub activity <tspan font-style="italic" fill="{X_["gold"]}">since {first.strftime("%B %Y")}</tspan>', 24, C["ink"], 400, SERIF),
         txt(X, T0 - 6, "cumulative contributions", 11, C["ink2"], 500, MONO),
         f'<line x1="{X}" x2="{X + W}" y1="{T1}" y2="{T1}" stroke="{C["line2"]}"/>',
-        f'<path class="fade" d="{path(area + [(sx(n - 1), T1), (X, T1)], True)}" fill="{C["indigo"]}" fill-opacity=".16"/>',
+        f'<path class="fade" d="{path(area + [(sx(n - 1), T1), (X, T1)], True)}" fill="url(#gold)" fill-opacity=".32"/>',
         f'<path class="draw" pathLength="1" d="{path(area)}" fill="none" stroke="{C["indigo"]}" stroke-width="2.2"/>',
         txt(X, B0 - 4, f"per day (max {vmax})", 11, C["ink2"], 500, MONO),
         f'<line x1="{X}" x2="{X + W}" y1="{B1}" y2="{B1}" stroke="{C["line2"]}"/>',
@@ -512,30 +544,35 @@ def activity(contrib: tuple[list[tuple[dt.date, int]], str], marks: list[tuple[d
 
 
 # ---------------------------------------------------------------- footer
+H0 = f'H<tspan font-family="{SANS}" font-size="16" font-style="normal" dy="6">0</tspan><tspan dy="-6">: '
+
+
 def footer() -> str:
-    cx, base, sd = 300, 150, 52
+    D = X_
+    cx, base, sd = 300, 172, 54
     pdf = lambda z: math.exp(-z * z / 2)
-    curve = [(cx + z * sd, base - 100 * pdf(z)) for z in [i / 20 for i in range(-70, 71)]]
-    tail = [(cx + z * sd, base - 100 * pdf(z)) for z in [1.645 + i / 20 for i in range(0, 48)]]
+    curve = [(cx + z * sd, base - 104 * pdf(z)) for z in [i / 20 for i in range(-70, 71)]]
+    tail = [(cx + z * sd, base - 104 * pdf(z)) for z in [1.645 + i / 20 for i in range(48)]]
     tail = [(cx + 1.645 * sd, base)] + tail + [(tail[-1][0], base)]
-    zobs = 3.1
+    zx = cx + 3.1 * sd
     style = """.tail{animation:tail 9s ease-in-out infinite}@keyframes tail{0%,8%{opacity:0}22%,100%{opacity:1}}
 .obs{animation:obs 9s ease-in-out infinite}@keyframes obs{0%,26%{opacity:0;transform:translateY(-10px)}36%,100%{opacity:1;transform:none}}
 .verdict{animation:verdict 9s ease-in-out infinite}@keyframes verdict{0%,40%{opacity:0}50%,100%{opacity:1}}"""
     body = f'''
-<line x1="{cx - 3.6 * sd}" x2="{cx + 3.8 * sd}" y1="{base}" y2="{base}" stroke="{C['line2']}"/>
-<path d="{path(curve)}" fill="none" stroke="{C['ink2']}" stroke-width="2"/>
-<path class="tail" d="{path(tail, True)}" fill="{C['red']}" fill-opacity=".35"/>
-{txt(cx + 1.645 * sd + 8, base - 26, "α = 0.05", 11, C["ink2"], 500, MONO)}
-<g class="obs"><line x1="{cx + zobs * sd}" x2="{cx + zobs * sd}" y1="{base - 70}" y2="{base}" stroke="{C['amber']}" stroke-width="2.4"/>
-<circle cx="{cx + zobs * sd}" cy="{base - 70}" r="5" fill="{C['amber']}"/>{txt(cx + zobs * sd, base - 80, "z = 3.1", 12, C["ink"], 700, MONO, "middle")}</g>
-{txt(640, 70, "H₀: this is just another GitHub profile.", 20, C["ink"], 650)}
-{txt(640, 100, "test statistic z = 3.1  →  p ≈ 0.001 (one-sided)", 14, C["ink2"], 400, MONO)}
-<g class="verdict">{txt(640, 138, "Reject H₀. Thanks for reading.", 20, C["green"], 700)}
-{txt(640, 166, "(effect size not pre-registered; replication welcome)", 12, C["ink3"], 400, MONO)}</g>
+<line x1="{cx - 3.6 * sd}" x2="{cx + 3.8 * sd}" y1="{base}" y2="{base}" stroke="{D['gold']}" stroke-opacity=".45"/>
+<path d="{path(curve)}" fill="none" stroke="{D['dink2']}" stroke-width="1.4"/>
+<path class="tail" d="{path(tail, True)}" fill="url(#gold)" fill-opacity=".55"/>
+{txt(cx + 1.645 * sd + 8, base - 28, "α = 0.05", 13, D["champ"], 400, SERIF, extra='font-style="italic"')}
+<g class="obs"><line x1="{zx}" x2="{zx}" y1="{base - 72}" y2="{base}" stroke="{D['champ']}" stroke-width="1.6"/>
+{diamond(zx, base - 72, 5, "url(#gold)")}{txt(zx, base - 84, "z = 3.1", 14, D["dink"], 400, SERIF, "middle", 'font-style="italic"')}</g>
+{caps(640, 66, "Hypothesis test", D["champ"], 10.5, spacing=3)}
+{txt(640, 104, H0 + "this is just another GitHub profile.</tspan>", 27, D["dink"], 400, SERIF)}
+{txt(640, 132, "test statistic z = 3.1  →  p ≈ 0.001 (one-sided)", 13, D["dink3"], 400, MONO)}
+<g class="verdict">{txt(640, 174, "Reject " + H0.replace(": ", ". ") + "Thank you for reading.</tspan>", 27, "url(#gold)", 400, SERIF, extra='font-style="italic"')}
+{txt(640, 198, "(effect size not pre-registered; replication welcome)", 12, D["dink3"], 400, MONO)}</g>
 '''
-    return frame(1200, 200, body, "Footer: a hypothesis test", "A normal curve with a shaded rejection region; the observed statistic "
-                 "z = 3.1 falls inside it, so the null hypothesis that this is just another profile is rejected.", style, glow=".25")
+    return slab(1200, 236, body, "Footer: a hypothesis test", "A normal curve with a shaded rejection region; the observed statistic "
+                "z = 3.1 falls inside it, so the null hypothesis that this is just another profile is rejected.", style, dark=True)
 
 
 # ---------------------------------------------------------------- main
